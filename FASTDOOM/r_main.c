@@ -1340,10 +1340,15 @@ static void R_SetupVGAFuncs(void)
             case AMD_K5:
             case AMD_K6:
             case RISE_MP6:
-                colfunc = R_DrawColumnFastLEA;
+                /* the four columns of a group of the four planes of the one byte
+                   of a row of the view of them being, of the one write of a byte of
+                   the video of the mask of the planes of the four of them of named
+                   of written, the renderer of one column of the CPU of them of the
+                   fallback of the renderer of the columns kept of being */
+                colfunc = R_CHOOSE_COLUMNS4(R_DrawColumnFastLEA);
                 break;
             default:
-                colfunc = R_DrawColumn;
+                colfunc = R_CHOOSE_COLUMNS4(R_DrawColumn);
                 break;
             }
             break;
@@ -1528,10 +1533,15 @@ static void R_SetupVGAFuncs(void)
             case AMD_K5:
             case AMD_K6:
             case RISE_MP6:
-                colfunc = R_DrawColumnLowFastLEA;
+                /* the two columns of a group of the two pairs of the planes of the
+                   one byte of a row of the view of them being, of the one write of a
+                   byte of the video of the mask of the planes of the pixels of the
+                   view of them of named of written, the renderer of one column of
+                   the CPU of them of the fallback of being */
+                colfunc = R_CHOOSE_COLUMNS2(R_DrawColumnLowFastLEA);
                 break;
             default:
-                colfunc = R_DrawColumnLow;
+                colfunc = R_CHOOSE_COLUMNS2(R_DrawColumnLow);
                 break;
             }
             break;
@@ -3901,11 +3911,14 @@ void R_ExecuteSetViewSize(void)
             skyfunc = R_DrawColumnLowVBE2MMX;
 #endif
 
-#if defined(USE_COLUMNS4)
+#if defined(USE_COLUMNS4) && !defined(USE_COLUMNSPLANAR)
         /* the renderer of the middle rows of the four columns of the
            instructions of SSE2, of the CPU of the machine not having them the
            loop of the registers of MMX of them, and the same of the loop of
-           the columns of light tables, of steps and of sources of their own */
+           the columns of light tables, of steps and of sources of their own.
+           Of the modes planar the loop of the rows of the middle of the file of
+           C of them, of the mask of the planes of the sequencer of of, of the
+           loops of a CPU of them of none of */
         if (col4midfunc == R_DrawColumns4MidSSE2)
             col4midfunc = R_DrawColumns4MidMMX;
 
@@ -3913,11 +3926,14 @@ void R_ExecuteSetViewSize(void)
             col4midallfunc = R_DrawColumns4MidAllMMX;
 #endif
 
-#if defined(USE_COLUMNS2)
+#if defined(USE_COLUMNS2) && !defined(USE_COLUMNSPLANAR)
         /* the renderer of the middle rows of the two columns of the
            instructions of SSE2, of the CPU of the machine not having them the
            loop of the registers of MMX of them, and the same of the loop of the
-           columns of light tables, of steps and of sources of their own */
+           columns of light tables, of steps and of sources of their own.
+           Of the modes planar the loop of the rows of the middle of the file of
+           C of them, of the mask of the planes of the sequencer of of, of the
+           loops of a CPU of them of none of */
         if (col2midfunc == R_DrawColumns2MidSSE2)
             col2midfunc = R_DrawColumns2MidMMX;
 
@@ -4024,12 +4040,14 @@ void R_ExecuteSetViewSize(void)
             spanfunc = R_DrawSpanPotatoVBE2Pentium;
 #endif
 
-#if defined(USE_COLUMNS4)
+#if defined(USE_COLUMNS4) && !defined(USE_COLUMNSPLANAR)
         // Four columns of a row at a time, of the walls and of the sky: the
         // loop of the middle rows of the four of them of the registers of MMX
         // is of the CPUs which have MMX, the selectedCPU of the menu being of
         // the model of the CPU named by the user, which is not the set of the
-        // instructions of the CPU of the machine
+        // instructions of the CPU of the machine.  Of the modes planar the loop
+        // of the rows of the middle of the file of C of them, of the mask of the
+        // planes of the sequencer of of
         if (col4midfunc == R_DrawColumns4MidMMX)
             col4midfunc = R_DrawColumns4Mid;
 
@@ -4037,12 +4055,14 @@ void R_ExecuteSetViewSize(void)
             col4midallfunc = R_DrawColumns4MidAll;
 #endif
 
-#if defined(USE_COLUMNS2)
+#if defined(USE_COLUMNS2) && !defined(USE_COLUMNSPLANAR)
         // Two columns of a row at a time, of the walls and of the sky: the
         // loop of the middle rows of the two of them of the registers of MMX is
         // of the CPUs which have MMX, the selectedCPU of the menu being of the
         // model of the CPU named by the user, which is not the set of the
-        // instructions of the CPU of the machine
+        // instructions of the CPU of the machine.  Of the modes planar the loop
+        // of the rows of the middle of the file of C of them, of the mask of the
+        // planes of the sequencer of of
         if (col2midfunc == R_DrawColumns2MidMMX)
             col2midfunc = R_DrawColumns2Mid;
 

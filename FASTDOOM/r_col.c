@@ -35,6 +35,16 @@
 //	of the registers of the machine, of the registers of MMX and of the
 //	instructions of SSE2, r_main.c choosing the loop of a CPU of them, as it
 //	chooses the renderers of a mode.
+//
+//	The modes planar of VGA keep the four pixels of next to one another of a row of
+//	the view in the four planes of the one byte of the video of them, so the four
+//	columns of the detail of high of the view are the four planes of the one byte of
+//	them, and the two columns of the detail of the low of the view of the four of
+//	them the two of the column of the view of the number of the even of taking.  The
+//	middle rows of a group of them of the file of C of them, of the byte of the video
+//	of one at a time of written being, the mask of the planes of the sequencer of the
+//	planes of the pixels of the view of written of named, the four planes of them of
+//	named of the pixels of the view of one color of all of them taking being.
 */
 
 #include "doomdef.h"
@@ -46,23 +56,64 @@
 #include "v_video.h"
 #include "doomstat.h"
 
-#if (defined(USE_BACKBUFFER) || defined(MODE_VBE2_DIRECT)) \
+#if defined(USE_COLUMNSPLANAR)
+#include <conio.h>      /* outp, of the mask of the planes of the sequencer of */
+#endif
+
+#if (defined(USE_BACKBUFFER) || defined(MODE_VBE2_DIRECT) || defined(USE_COLUMNSPLANAR)) \
     && !defined(MODE_CGA16) && !defined(MODE_CVB) && !defined(MODE_CGA512)
 
 /* the row of a y and the column of an x of the view, the columns of the view of
    the detail of (shift) of them being of the bytes of them of the number of it:
-   the detail of high of one byte of the view for a pixel of it and the detail of
-   the low of the two of them */
+   the detail of high of one byte of the view for a pixel of it, the detail of the
+   low of the two of them, and of the modes planar of VGA of the byte of the row of
+   the view of the four pixels of the screen of them, the number of the column of
+   the view of it of a quarter of of and of a half of of taken */
 #if defined(MODE_VBE2_DIRECT)
 #define COL_ROW(y) (destview + MulScreenWidth(y))
 #define COL_COL(x, shift) ((x) << (shift))
+#elif defined(USE_COLUMNSPLANAR)
+#define COL_ROW(y) (destview + (unsigned long)(ylookup[(y)]))
+#define COL_COL(x, shift) ((x) >> (shift))
 #else
 #define COL_ROW(y) (ylookup[(y)])
 #define COL_COL(x, shift) (columnofs[(x)])
 #endif
 
-/* the rows of the view must be of the units of four bytes for a group of them to
-   be one store of 32 bits of a row of them */
+/* the rows of the view of next to one another of the columns of a group of the same
+   address of the byte of the row of them of, of the bytes of a row of the view of
+   of added being, of the modes planar of VGA of the four planes of the one byte of
+   a row of the video of them, of the mask of the planes of the column of the view
+   of of named being and of the writes of the memory of the video of a byte of of */
+#if defined(USE_COLUMNSPLANAR)
+#define COL_STRIDE (SCREENWIDTH >> 2)
+#define COL_MASK(x) ColPlaneMask(x)
+#else
+#define COL_STRIDE SCREENWIDTH
+#define COL_MASK(x) 0
+#endif
+
+/* the planes of the byte of a row of the video of of a write of them of taking, of
+   the mask of the planes of the sequence controller of VGA of them: the port of the
+   index of them of, the port of the mask of the planes of it of and the four of them
+   all of */
+#if defined(USE_COLUMNSPLANAR)
+#define SC_INDEX 0x3C4
+#define SC_MASK (SC_INDEX + 1)
+#define COL_PLANES 0x0f
+
+/* the mask of the planes of the sequence controller of the byte of the row of the
+   view of the column of the view of an x of of, of the number of the planes of a
+   pixel of the view of the detail of it of taken, of the one of the detail of high
+   and of the two of the detail of the low of */
+static int ColPlaneMask(int x);
+#endif
+
+/* the rows of the view must be of the units of four pixels of the screen for a
+   group of them to be one store of 32 bits of a row of them of the modes with a
+   backbuffer of them, and of the units of four of the pixels of a row of them of
+   the bytes of a row of the view of the modes planar of VGA of them, none of the
+   pixels of a byte of the row of the view of of the group of none of being */
 typedef char colscreenswidthaligned[(SCREENWIDTH % 4 == 0) ? 1 : -1];
 
 /*
@@ -108,16 +159,24 @@ typedef struct
 
 /* a run of rows of one column of the view, of the dest of them the first of them
    and of the frac of them the position of it, walked with the step of them; the
-   writer of a pixel of a row of the byte of the view of the detail of high and the
-   writer of the two bytes of a row of it of the detail of the low */
+   writer of a pixel of a row of the byte of the view of the detail of high, the
+   writer of the two bytes of a row of it of the detail of the low and the writer of
+   the planes of a pixel of a row of the modes planar of VGA of them: of the dest of
+   them the rows of next to one another of the stride of them of added being, of the
+   bytes of a row of the view of of, and of the mask of the planes of the sequence
+   controller of the pixels of the view of the column of them of of, of the modes of
+   the byte of a pixel of one of of of none being */
 typedef void (*colrun_t)(const byte *source, const lighttable_t *map,
                          fixed_t frac, fixed_t fracstep, byte *dest,
-                         int count);
+                         int count, int stride, int mask);
 
 /* The columns kept, of twenty four groups and of the columns of a group the two
    of them of the detail of the low and the four of them of the detail of high,
-   which are the four bytes of a row of the view of their detail: one group of the
-   columns of a tier of a seg, one of the tier of its bottom, and one of every one
+   which are the four bytes of a row of the view of their detail, of the modes
+   planar of VGA of the four planes of the one byte of a row of the view of them of
+   and of the two pairs of the planes of it of of the detail of the low of them of:
+   one group of the columns of a tier of a seg, one of the tier of its bottom, and
+   one of every one
    of the posts of a column of a wall masked, the columns of a group being next to
    one another and of rows which leave the band of the group, the rows of the view
    every one of its columns shows, none.  The segs of the frame of the nearer keep
@@ -160,10 +219,26 @@ int colp;
    registers of the machine by default, of the registers of MMX for the CPUs of MMX
    and of the instructions of SSE2 for the Pentium 4, r_main.c writing the pointers
    of them of its own switch of the CPU. */
+#if defined(USE_COLUMNSPLANAR)
+/* the loop of the rows of the middle of a group of the modes planar of the file of
+   C of them, of the one write of a byte of the video of a row of the view of them
+   of written being, of the two of the details of the four of the columns of a group
+   of and of the two of of the same one of them being, of the group of one light
+   table, of one source and of the steps of next to one another of the group of the
+   columns of the tables, of the steps and of the sources of their own of the same
+   rows of of, so of the two of the details of the two of the pointers of the loops
+   of the rows of the middle of the one of of pointing of */
+static void R_DrawPlanarMid(void);
+static void (*col2midfunc)(void) = R_DrawPlanarMid;
+static void (*col2midallfunc)(void) = R_DrawPlanarMid;
+static void (*col4midfunc)(void) = R_DrawPlanarMid;
+static void (*col4midallfunc)(void) = R_DrawPlanarMid;
+#else
 void (*col2midfunc)(void) = R_DrawColumns2Mid;
 void (*col2midallfunc)(void) = R_DrawColumns2MidAll;
 void (*col4midfunc)(void) = R_DrawColumns4Mid;
 void (*col4midallfunc)(void) = R_DrawColumns4MidAll;
+#endif
 
 /* The state of the groups of the columns kept, of the two of the renderers at
    once, the renderer of the frame one of them being and the columns kept of the
@@ -216,6 +291,7 @@ static colslot_t groupslot[COL_GROUP][COL_GSLOT];
 static int gslot;
 static int alignmask;
 static int shift;
+static int planes;
 static colslot_t *renderSlots;
 static int *renderX;
 static int *renderY;
@@ -348,17 +424,20 @@ static int alignx;
         (func)();                   \
     } while (0)
 
+#if !defined(USE_COLUMNSPLANAR)
 /* A run of rows of one column of the view of a byte of them of a pixel of it,
    of the detail of high. */
 static void R_DrawRunByte(const byte *source, const lighttable_t *map,
                           fixed_t frac, fixed_t fracstep, byte *dest,
-                          int count)
+                          int count, int stride, int mask)
 {
+    (void)mask;
+
     do
     {
         *dest = map[source[COL_TEXEL(frac)]];
         frac += fracstep;
-        dest += SCREENWIDTH;
+        dest += stride;
     } while (--count);
 }
 
@@ -367,20 +446,49 @@ static void R_DrawRunByte(const byte *source, const lighttable_t *map,
    two bytes of it, as the renderers of the modes of the detail of the low write the
    two pixels of a row. */
 static void R_DrawRunWord(const byte *source, const lighttable_t *map,
-                          fixed_t frac, fixed_t fracstep, byte *dest, int count)
+                          fixed_t frac, fixed_t fracstep, byte *dest,
+                          int count, int stride, int mask)
 {
+    (void)mask;
+
     do
     {
         unsigned int px = map[source[COL_TEXEL(frac)]];
 
         *(unsigned short *)dest = (unsigned short)(px | (px << 8));
         frac += fracstep;
-        dest += SCREENWIDTH;
+        dest += stride;
     } while (--count);
 }
+#else
+/* A run of rows of one column of the view of a plane of the byte of a row of the
+   video of the modes planar: the mask of the planes of the sequencer of the planes
+   of the pixel of the view of named, the byte of the video of a row of one of
+   written, the pixels of the byte of the video of the columns of the view of next to
+   it of none of touched of.  The four planes of the byte of a row of the video of
+   the loop of the rows of the middle of naming of, of the renderers of the modes of
+   the mask of the planes of them of of none breaking of. */
+static void R_DrawRunPlanar(const byte *source, const lighttable_t *map,
+                            fixed_t frac, fixed_t fracstep, byte *dest,
+                            int count, int stride, int mask)
+{
+    outp(SC_MASK, mask);
+
+    do
+    {
+        *dest = map[source[COL_TEXEL(frac)]];
+        frac += fracstep;
+        dest += stride;
+    } while (--count);
+
+    outp(SC_MASK, COL_PLANES);
+}
+#endif
 
 /* One column drawn one pixel of the view of a row at a time, of all of its rows,
-   of the writer of a run of them of the detail of the renderer of the frame. */
+   of the writer of a run of them of the detail of the renderer of the frame, of the
+   modes planar of VGA of the mask of the planes of the column of the view of of of
+   named of. */
 static void R_DrawColumnAll(const colslot_t *col, int x)
 {
     /* of the column of the rows of it none, the seg loops asking for them */
@@ -388,12 +496,14 @@ static void R_DrawColumnAll(const colslot_t *col, int x)
               COL_SEEDAT(col->mid, col->top, col->step),
               COL_STEP(col->step),
               COL_ROW(col->top) + COL_COL(x, shift),
-              col->bottom - col->top + 1);
+              col->bottom - col->top + 1,
+              COL_STRIDE, COL_MASK(x));
 }
 
 /* The rows [top, ylo) and (yhi, bottom] of a column of a group which is not of
    one height, drawn one pixel of the view of a row at a time, the position of the
-   row walked to from the first row of the column. */
+   row walked to from the first row of the column, of the modes planar of VGA of the
+   mask of the planes of the column of the view of of of named of. */
 static void R_DrawColumnEdges(const colslot_t *col, int x, int ylo, int yhi)
 {
     fixed_t fracstep = COL_STEP(col->step);
@@ -403,14 +513,16 @@ static void R_DrawColumnEdges(const colslot_t *col, int x, int ylo, int yhi)
 
     if (top < ylo)
         renderRun(col->source, col->colormap, seed, fracstep,
-                  COL_ROW(top) + COL_COL(x, shift), ylo - top);
+                  COL_ROW(top) + COL_COL(x, shift), ylo - top,
+                  COL_STRIDE, COL_MASK(x));
 
     if (bottom > yhi)
     {
         int y = yhi + 1;
 
         renderRun(col->source, col->colormap, seed + (y - top) * fracstep,
-                  fracstep, COL_ROW(y) + COL_COL(x, shift), bottom - y + 1);
+                  fracstep, COL_ROW(y) + COL_COL(x, shift), bottom - y + 1,
+                  COL_STRIDE, COL_MASK(x));
     }
 }
 
@@ -418,7 +530,14 @@ static void R_DrawColumnEdges(const colslot_t *col, int x, int ylo, int yhi)
    rows of the band of them of ylo to yhi: of the rows of the band the rows of the
    edges of the columns of them of one column of the view at a time written, and the
    rows of them of all of its columns showing of the renderer of the columns kept of
-   one store of 32 bits of a row */
+   one store of 32 bits of a row.  Of the modes planar of VGA of the one write of a
+   byte of the memory of the video of a row of the view of them of the pixels of the
+   view of the mask of the planes of it of named of written, the pixels of the view
+   of the columns of the group of of one color of the mask of the planes of the four
+   of them all of of named of one write of a byte of of written, the runs of the
+   pixels of next to one another of one color of the mask of the planes of the
+   pixels of them of named of and the pixels of of one color of not of the mask of
+   the planes of them of named of one at a time written being. */
 static void R_DrawColumns(int x, colslot_t *slot, int ylo, int yhi)
 {
     int equal = 1;
@@ -455,6 +574,151 @@ static void R_DrawColumns(int x, colslot_t *slot, int ylo, int yhi)
     else
         COL_DRAW(x, ylo, yhi, *renderMidAll);
 }
+
+#if defined(USE_COLUMNSPLANAR)
+
+/* the mask of the planes of the sequence controller of the byte of a row of the
+   view of the column (x) of the view of of: of the detail of high of the one plane
+   of the pixel of the view of it, of the detail of the low of the two of them, the
+   number of the plane of the first of the pixels of the view of of the number of the
+   column of the view of the byte of of taken, of the shift of the detail of it of,
+   the number of the columns of the window of the view of the four of of aligned of
+   of the setup of the renderer of of */
+static int ColPlaneMask(int x)
+{
+    return (int)(((1 << planes) - 1) << (planes * (x & ((1 << shift) - 1))));
+}
+
+/* The middle rows of a group of the modes planar, of the four columns of them of
+   the detail of high and of the two of them of the detail of the low at once: of the
+   columns of a group the four planes of the one byte of a row of the video of them
+   being, the byte of the row of them the same of the columns of a group of, the mask
+   of the planes of the sequencer of them the planes of the pixels of the view of of
+   and the byte of the video of them of one at a time written being.
+
+   Of the rows of the band of the group the rows of them the pixels of the view of
+   all of its columns of one color of taking of one byte of the video of written, the
+   mask of the planes of the four of them all of of of, so the four pixels of the
+   view of a row of the group of one write of the video of written being, of the
+   planes of the pixels of the view of the other of none of them touched.  Of the rows of them the colors of their of none of one of taking, the
+   pixels of the view of the color of one of the runs of them of next to one another
+   of a byte of the video of written, the mask of the planes of a run of them the
+   planes of the pixels of the view of it of of, the pixels of the view of of none of
+   one of the plane of one at a time of written being.
+
+   Of the columns of the group of the source and of the light table of them of one of
+   being, of the row of the texels of them of one of taking of of of one load of the
+   source, of one load of the table and of one write of the video of written being,
+   the segs of the walls of one texture, of one light and of the steps of them of
+   next to one another of the groups of them of the most of. */
+static void R_DrawPlanarMid(void)
+{
+    fixed_t frac[COL_GSLOT];
+    fixed_t step[COL_GSLOT];
+    const byte *source[COL_GSLOT];
+    const lighttable_t *map[COL_GSLOT];
+    unsigned int mask[COL_GSLOT];
+    int tex[COL_GSLOT];
+    byte *dest;
+    unsigned int cur;
+    int one;
+    int rows;
+    int i;
+
+    /* the byte of the row of the view of the columns of the group of of, the
+       columns of them of of the same of, and of the row of them of the first of the
+       band of, the position of the row of them of of of seeded of */
+    dest = COL_ROW(*renderY) + COL_COL(*renderX, shift);
+
+    one = 1;
+
+    for (i = 0; i < gslot; i++)
+    {
+        step[i] = COL_STEP(renderSlots[i].step);
+        frac[i] = COL_SEEDAT(renderSlots[i].mid, *renderY, renderSlots[i].step);
+        source[i] = renderSlots[i].source;
+        map[i] = renderSlots[i].colormap;
+        mask[i] = (unsigned int)ColPlaneMask(*renderX + i);
+
+        if (i > 0 && (source[i] != source[0] || map[i] != map[0]))
+            one = 0;
+    }
+
+    /* the mask of the planes of the four of them all of of the loop of of of named
+       of, the rows of the pixels of the view of one color of the four of them taking
+       of the most of of */
+    cur = COL_PLANES;
+    outp(SC_MASK, (int)cur);
+
+    for (rows = *renderRows; rows > 0; rows--, dest += COL_STRIDE)
+    {
+        int t;
+        int same = 1;
+
+        /* the texels of the columns of the group of the row of of, the position of
+           the row of the texel of it of of taken, of the row of the next of the
+           position of them of of of after walked of, the one order of the renderers
+           of asm of the modes of them of */
+        tex[0] = t = COL_TEXEL(frac[0]);
+
+        for (i = 1; i < gslot; i++)
+        {
+            tex[i] = COL_TEXEL(frac[i]);
+
+            if (tex[i] != t)
+                same = 0;
+        }
+
+        for (i = 0; i < gslot; i++)
+            frac[i] += step[i];
+
+        if (one && same)
+        {
+            /* the pixels of the view of the four of of of the color of one of,
+               the byte of the video of one of of written of */
+            if (cur != COL_PLANES)
+            {
+                cur = COL_PLANES;
+                outp(SC_MASK, (int)cur);
+            }
+
+            *dest = map[0][source[0][t]];
+            continue;
+        }
+
+        /* the pixels of the view of the color of one of the runs of them of next
+           to one another of of, the mask of the planes of them of of the run of of
+           of joined of, one write of the video of the run of every one of of */
+        i = 0;
+
+        while (i < gslot)
+        {
+            unsigned int m = mask[i];
+            int k = i + 1;
+            byte c = map[i][source[i][tex[i]]];
+
+            while (k < gslot && c == map[k][source[k][tex[k]]])
+                m |= mask[k++];
+
+            if (cur != m)
+            {
+                cur = m;
+                outp(SC_MASK, (int)m);
+            }
+
+            *dest = c;
+            i = k;
+        }
+    }
+
+    /* the four planes of the byte of a row of the video of the renderers of the
+       modes of of named of left of, of the mask of the planes of them of named of
+       none breaking of */
+    if (cur != COL_PLANES)
+        outp(SC_MASK, COL_PLANES);
+}
+
+#endif
 
 /* the group (g) of none of the columns kept left, of the list of the groups of
    columns kept of it taken, the last one of the list of them to its place moved, and
@@ -563,7 +827,9 @@ static void R_DrawGroup(int g)
 
 /* The columns kept of the group (g) drawn and the group left of none of them, of
    the group of the columns of it of a group the four bytes of a row of them written
-   at once and of a group of less of them the columns drawn one at a time. */
+   at once, of the modes planar of VGA of the one write of a byte of the video of
+   the four planes of the mask of them of named of, and of a group of less of them
+   the columns drawn one at a time. */
 static void R_EndGroup(int g)
 {
     int i;
@@ -794,7 +1060,8 @@ static void R_DrawColumnKeep(void)
 
 /* The shape of one of the two renderers of the file: the detail of it, the
    columns of a group of them and the bytes of a pixel of the view of the detail of
-   it, the slots of the renderer of asm of them and the variables of them of the x,
+   it, the planes of a pixel of the view of the modes planar of them, the slots of
+   the renderer of asm of them and the variables of them of the x,
    of the first row and of the number of the rows of the group drawn, the pointers
    of the loops of its middle rows and the writer of a run of rows of one column of
    it.  The column function of the seg loops of the two of them is R_DrawColumnKeep,
@@ -804,6 +1071,7 @@ typedef struct
     int detail;
     int columns;
     int bits;
+    int planes;
     colslot_t *slots;
     int *x;
     int *y;
@@ -819,10 +1087,22 @@ typedef struct
    The column function of the renderer of the frame is returned, and the function
    asked for of the other detail levels and of the views of the modes which do not
    keep the four bytes of a row for the columns of a group, the renderers of them
-   writing a pixel of one, of two and of four bytes. */
+   writing a pixel of one, of two and of four bytes.  Of the modes planar of VGA of
+   the four pixels of the screen of the one byte of the address of the memory of the
+   video of them being, the plane of the one pixel of the four of them of the two
+   low bits of the number of the column of the screen of it being, the pixel of the
+   view of it of the mask of the planes of the sequence controller of them of named
+   and of the one write of a byte of the memory of the video of of written, so of
+   the four columns of a group of the detail of high of them the four planes of the
+   one byte of a row of the view of them being, the detail of the low of them of the
+   two pairs of the planes of it of, the address of the byte of the row of them of
+   the number of the column of the screen of the pixel of the view of a quarter of
+   it being. */
 static void (*R_SetupColumn(void (*fallback)(void), const colcfg_t *cfg))(void)
 {
+#if !defined(USE_COLUMNSPLANAR)
     unsigned long base;
+#endif
     int i;
 
     /* the columns kept of the frame before dropped, every one of the groups of
@@ -840,6 +1120,7 @@ static void (*R_SetupColumn(void (*fallback)(void), const colcfg_t *cfg))(void)
     gslot = cfg->columns;
     alignmask = cfg->columns - 1;
     shift = cfg->bits;
+    planes = cfg->planes;
     renderSlots = cfg->slots;
     renderX = cfg->x;
     renderY = cfg->y;
@@ -851,6 +1132,25 @@ static void (*R_SetupColumn(void (*fallback)(void), const colcfg_t *cfg))(void)
     if (detailshift != cfg->detail)
         return fallback;
 
+#if defined(USE_COLUMNSPLANAR)
+    /* the columns of a group of the number of the byte of a row of the view of the
+       number of the column of the view of them of taken being, so of the address of
+       the memory of the video of them of none of the alignment of named of: the byte
+       of a row of the view of the four pixels of the screen of of, of the window of
+       the view of the pixels of the screen of the four of aligned of taking of, the
+       detail of the low of the pixel of the view of the pixels of the screen of the
+       two of of.  Of the number of the column of the window of the view of the four
+       of aligned of none of the function asked for returned of, the address of the
+       byte of a row of the view of the columns of a group of of of of of */
+    if ((viewwindowx & 3) != 0)
+        return fallback;
+
+    /* the columns of a group of the number of the column of the view of the byte of a
+       row of the view of them of of taking being, of the four of of of the detail of
+       high and of the two of of of the detail of the low of, of the window of the view
+       of of four in four aligned it of */
+    alignx = 0;
+#else
     /* the address of the first column of the first row of the view, the rows of
        the view being of the units of four bytes of them of the modes of the guard
        above */
@@ -867,15 +1167,50 @@ static void (*R_SetupColumn(void (*fallback)(void), const colcfg_t *cfg))(void)
         return fallback;
 
     alignx = (int)((base >> cfg->bits) & (unsigned long)alignmask);
+#endif
 
     return R_DrawColumnKeep;
 }
 
+#if defined(USE_COLUMNSPLANAR)
+/* the renderer of the two columns of the detail of the low of the modes planar,
+   the two of them of the four planes of the one byte of a row of the video of them
+   of the two of, of the shift of them of the number of the column of the view of the
+   byte of of of taken of and of the planes of them of a pixel of the view of of of
+   taken of, the loop of the rows of the middle of the file of C of of of */
+/* the renderer of the two columns of the detail of the low of the modes planar, the
+   two of them the two pairs of the planes of the one byte of a row of the video of
+   them of, of the mask of the planes of the pixels of the view of the column of of of
+   named being, of the pixel of the view of the column of the even of of of the two of
+   the planes of them of the low of and of the pixel of the view of the column of the
+   odd of of of the two of them of the high of */
+static const colcfg_t col2cfg =
+{
+    DETAIL_LOW, 2, 1, 2,
+    col2slots, &col2x, &col2y, &col2rows,
+    &col2midfunc, &col2midallfunc,
+    R_DrawRunPlanar
+};
+
+/* the renderer of the four columns of the detail of high of the modes planar, the
+   four of them the four planes of the one byte of a row of the video of them of, of
+   the mask of the planes of the one of the column of the view of of of named and of
+   the mask of the planes of the four of them all of of of the pixels of the view of
+   one color of all of the columns of taking of, the loop of the rows of the middle of
+   the file of C of them of of */
+static const colcfg_t col4cfg =
+{
+    DETAIL_HIGH, 4, 2, 1,
+    col4slots, &col4x, &col4y, &col4rows,
+    &col4midfunc, &col4midallfunc,
+    R_DrawRunPlanar
+};
+#else
 /* the renderer of the two columns of the detail of the low, the two of them
    being the four bytes of a row of the view of it */
 static const colcfg_t col2cfg =
 {
-    DETAIL_LOW, 2, 1,
+    DETAIL_LOW, 2, 1, 0,
     col2slots, &col2x, &col2y, &col2rows,
     &col2midfunc, &col2midallfunc,
     R_DrawRunWord
@@ -885,11 +1220,12 @@ static const colcfg_t col2cfg =
    the four bytes of a row of the view of it */
 static const colcfg_t col4cfg =
 {
-    DETAIL_HIGH, 4, 0,
+    DETAIL_HIGH, 4, 0, 0,
     col4slots, &col4x, &col4y, &col4rows,
     &col4midfunc, &col4midallfunc,
     R_DrawRunByte
 };
+#endif
 
 /* Called when the renderers of the frame are set up: the renderer of the two
    columns of the detail of the low is returned, and the function asked for of the
