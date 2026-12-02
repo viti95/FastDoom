@@ -1370,10 +1370,24 @@ static void R_SetupVGAFuncs(void)
             case AMD_K5:
             case AMD_K6:
             case RISE_MP6:
-                spritefunc = basespritefunc = R_DrawColumnFastLEA;
+                /* the columns of the sprite of the columns kept of the renderer of
+                   the frame of them being, the columns of the walls of them of the
+                   renderer of the same: of the sprite the columns of the view of the
+                   four of them of asked for, the four planes of the one byte of a row
+                   of the view of them being, of the one write of a byte of the video
+                   of the mask of the planes of the four of them of named of written,
+                   the sprite of one texture of the columns of them of one step of all
+                   of taking.
+
+                   Of the sprite of the end at the columns kept handed over to the view
+                   of, of the sprite of the nearer one of the view of the sprite of the
+                   farther one of the view over drawn of, and of the patch of the sprite
+                   of the cache of the WAD of taken being, the patch of the sprite of
+                   the next of the cache of them of moved of of of. */
+                spritefunc = basespritefunc = R_CHOOSE_COLUMNS4(R_DrawColumnFastLEA);
                 break;
             default:
-                spritefunc = basespritefunc = R_DrawColumn;
+                spritefunc = basespritefunc = R_CHOOSE_COLUMNS4(R_DrawColumn);
                 break;
             }
             break;
@@ -1563,10 +1577,23 @@ static void R_SetupVGAFuncs(void)
             case AMD_K5:
             case AMD_K6:
             case RISE_MP6:
-                spritefunc = basespritefunc = R_DrawColumnLowFastLEA;
+                /* the columns of the sprite of the columns kept of the renderer of
+                   the frame of them being: of the sprite the columns of the view of the
+                   two of them of asked for, the four planes of the one byte of a row of
+                   the view of them of the two of the planes of one column of taking, of
+                   the one write of a byte of the video of the mask of the planes of them
+                   all of named of written, the sprite of one texture of the columns of
+                   them of one step of all of taking.
+
+                   Of the sprite of the end at the columns kept handed over to the view
+                   of, of the sprite of the nearer one of the view of the sprite of the
+                   farther one of the view over drawn of, and of the patch of the sprite
+                   of the cache of the WAD of taken being, the patch of the sprite of
+                   the next of the cache of them of moved of of of. */
+                spritefunc = basespritefunc = R_CHOOSE_COLUMNS2(R_DrawColumnLowFastLEA);
                 break;
             default:
-                spritefunc = basespritefunc = R_DrawColumnLow;
+                spritefunc = basespritefunc = R_CHOOSE_COLUMNS2(R_DrawColumnLow);
                 break;
             }
             break;

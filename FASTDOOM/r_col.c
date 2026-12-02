@@ -1202,7 +1202,26 @@ static void R_EndGroup(int g)
    the view, is drawn over the walls of the segs asked for before it.
 
    The macros of the flush of the two of the headers of them, R_FLUSH_COLUMNS2() and
-   R_FLUSH_COLUMNS4(), call this of the renderer of the frame one of them being. */
+   R_FLUSH_COLUMNS4(), call this of the renderer of the frame one of them being: the
+   seg loops of the walls of the view of the tiers of them of, of the masked loops of
+   the posts of the walls of the view of them of, and of the loops of the sprites of
+   the view of the end of one, the sprites of the view of asked for of the farther one
+   to the nearer one being, so the sprite of the nearer one of the view of the sprite
+   of the farther one of the view over drawn of.
+
+   The sprite of one patch of the cache of the WAD of taken being, of the cache of
+   them the patch of the sprite of the next of the cache of moved of of, so of the
+   columns kept the columns of the patch of it of pointing of none left of.
+
+   The player sprites of the columns kept of none taking, of them the one of the two
+   of them of the frame of the end at drawn of, of the rows of the view of the bottom
+   of the tiers of them of the walls of the view over taking, so of the order of the
+   drawing of the player sprites of none kept of, of the frame of the end the columns
+   kept handed over to the view of.
+
+   The walls of the flatter of and of the sprites of the translucency of the columns
+   kept of none taking, of the pixels of the screen of them of read of the pixels of
+   them of written of being. */
 void R_FlushColumn(void)
 {
     int i, best;
@@ -1223,10 +1242,17 @@ void R_FlushColumn(void)
     colp = 0;
 }
 
-/* the column function of the seg loops of the renderer of the frame: the column
-   asked for joins the group kept of its tier when it is of the next column of the
-   view of it and of rows which leave the band of the group none, and of a column
-   which none of the groups can take the columns kept of them are drawn first */
+/* the column function of the seg loops of the walls and of the loops of the
+   sprites of the renderer of the frame: the column asked for joins the group kept
+   of its tier when it is of the next column of the view of it and of rows which
+   leave the band of the group none, and of a column which none of the groups can
+   take the columns kept of them are drawn first.
+
+   The posts of a column of a sprite are of the group of them of none joining, the
+   column asked for of the columns of the group kept the last being, of the post of
+   the next of the same column of the rows of the group of them of the next of them
+   of taking, so of the post of the first of the group drawn of and of the post of
+   the next of a group of it of opened of */
 static void R_DrawColumnKeep(void)
 {
     lighttable_t *map;
