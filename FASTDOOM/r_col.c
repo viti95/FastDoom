@@ -699,8 +699,7 @@ static void R_DrawPlanarCols(void)
 
         while (rows-- > 0)
         {
-            *dest = 0x70;
-            //*dest = map[source[COL_TEXEL(frac)]];
+            *dest = map[source[COL_TEXEL(frac)]];
             frac += step;
             dest += COL_STRIDE;
         }
@@ -794,8 +793,7 @@ static void R_DrawPlanarRows(void)
                 /* the pixels of the view of of the color of one of, the byte of the
                    video of one of of written of */
                 
-                *dest = 0x70;
-                //*dest = c0;
+                *dest = c0;
             }
             else
             {
@@ -840,8 +838,7 @@ static void R_DrawPlanarRows(void)
                         outp(SC_MASK, (int)mr);
                     }
 
-                    *dest = 0x70;
-                    //*dest = cr;
+                    *dest = cr;
                 }
             }
         }
