@@ -920,13 +920,16 @@ void R_PatchCode(void)
 static void R_SetupT4050Funcs(void)
 {
 
-    switch (WALLRENDER_FUNC(wallRender))
+    switch (wallRender)
     {
     case WALL_NORMAL:
+    case WALL_NORMAL_QUAD:
         colfunc = R_DrawColumnText4050;
         break;
     case WALL_FLAT:
+    case WALL_FLAT_ROWS:
     case WALL_FLATTER:
+    case WALL_FLATTER_ROWS:
         colfunc = R_DrawColumnText4050Flat;
         break;
     }
@@ -1016,13 +1019,16 @@ static void R_SetupT4050Funcs(void)
 static void R_SetupT4025Funcs(void)
 {
 
-    switch (WALLRENDER_FUNC(wallRender))
+    switch (wallRender)
     {
     case WALL_NORMAL:
+    case WALL_NORMAL_QUAD:
         colfunc = R_DrawColumnText4025;
         break;
     case WALL_FLAT:
+    case WALL_FLAT_ROWS:
     case WALL_FLATTER:
+    case WALL_FLATTER_ROWS:
         colfunc = R_DrawColumnText4025Flat;
         break;
     }
@@ -1111,13 +1117,16 @@ static void R_SetupT4025Funcs(void)
 #if defined(MODE_T8025) || defined(MODE_COLOR_MDA)
 static void R_SetupT8025Funcs(void)
 {
-    switch (WALLRENDER_FUNC(wallRender))
+    switch (wallRender)
     {
     case WALL_NORMAL:
+    case WALL_NORMAL_QUAD:
         colfunc = R_DrawColumnText8025;
         break;
     case WALL_FLAT:
+    case WALL_FLAT_ROWS:
     case WALL_FLATTER:
+    case WALL_FLATTER_ROWS:
         colfunc = R_DrawColumnText8025Flat;
         break;
     }
@@ -1233,13 +1242,16 @@ static void R_SetupMDAFuncs(void)
 static void R_SetupT8050Funcs(void)
 {
 
-    switch (WALLRENDER_FUNC(wallRender))
+    switch (wallRender)
     {
     case WALL_NORMAL:
+    case WALL_NORMAL_QUAD:
         colfunc = R_DrawColumnText8050;
         break;
     case WALL_FLAT:
+    case WALL_FLAT_ROWS:
     case WALL_FLATTER:
+    case WALL_FLATTER_ROWS:
         colfunc = R_DrawColumnText8050Flat;
         break;
     }
@@ -1332,9 +1344,10 @@ static void R_SetupVGAFuncs(void)
     {
     case DETAIL_HIGH:
 
-        switch (WALLRENDER_FUNC(wallRender))
+        switch (wallRender)
         {
         case WALL_NORMAL:
+        case WALL_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:
@@ -1367,7 +1380,9 @@ static void R_SetupVGAFuncs(void)
             }
             break;
         case WALL_FLAT:
+        case WALL_FLAT_ROWS:
         case WALL_FLATTER:
+        case WALL_FLATTER_ROWS:
             colfunc = R_DrawColumnFlat;
             break;
         }
@@ -1565,9 +1580,10 @@ static void R_SetupVGAFuncs(void)
         break;
     case DETAIL_LOW:
 
-        switch (WALLRENDER_FUNC(wallRender))
+        switch (wallRender)
         {
         case WALL_NORMAL:
+        case WALL_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:
@@ -1601,7 +1617,9 @@ static void R_SetupVGAFuncs(void)
             }
             break;
         case WALL_FLAT:
+        case WALL_FLAT_ROWS:
         case WALL_FLATTER:
+        case WALL_FLATTER_ROWS:
             colfunc = R_DrawColumnFlatLow;
             break;
         }
@@ -1801,9 +1819,10 @@ static void R_SetupVGAFuncs(void)
         break;
     case DETAIL_POTATO:
 
-        switch (WALLRENDER_FUNC(wallRender))
+        switch (wallRender)
         {
         case WALL_NORMAL:
+        case WALL_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:
@@ -1821,7 +1840,9 @@ static void R_SetupVGAFuncs(void)
             }
             break;
         case WALL_FLAT:
+        case WALL_FLAT_ROWS:
         case WALL_FLATTER:
+        case WALL_FLATTER_ROWS:
             colfunc = R_DrawColumnFlatPotato;
             break;
         }
@@ -2046,9 +2067,10 @@ static void R_SetupBackbufferFuncs(void)
             break;
         }
 #endif
-        switch (WALLRENDER_FUNC(wallRender))
+        switch (wallRender)
         {
         case WALL_NORMAL:
+        case WALL_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case AMD_K5:
@@ -2081,7 +2103,9 @@ static void R_SetupBackbufferFuncs(void)
             }
             break;
         case WALL_FLAT:
+        case WALL_FLAT_ROWS:
         case WALL_FLATTER:
+        case WALL_FLATTER_ROWS:
             colfunc = R_DrawColumnBackbufferFlat;
             break;
         }
@@ -2363,9 +2387,10 @@ static void R_SetupBackbufferFuncs(void)
             break;
         }
 #endif
-        switch (WALLRENDER_FUNC(wallRender))
+        switch (wallRender)
         {
         case WALL_NORMAL:
+        case WALL_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:
@@ -2399,7 +2424,9 @@ static void R_SetupBackbufferFuncs(void)
             }
             break;
         case WALL_FLAT:
+        case WALL_FLAT_ROWS:
         case WALL_FLATTER:
+        case WALL_FLATTER_ROWS:
             colfunc = R_DrawColumnLowBackbufferFlat;
             break;
         }
@@ -2641,9 +2668,10 @@ static void R_SetupBackbufferFuncs(void)
 
         break;
     case DETAIL_POTATO:
-        switch (WALLRENDER_FUNC(wallRender))
+        switch (wallRender)
         {
         case WALL_NORMAL:
+        case WALL_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:
@@ -2666,7 +2694,9 @@ static void R_SetupBackbufferFuncs(void)
             }
             break;
         case WALL_FLAT:
+        case WALL_FLAT_ROWS:
         case WALL_FLATTER:
+        case WALL_FLATTER_ROWS:
             colfunc = R_DrawColumnPotatoBackbufferFlat;
             break;
         }
@@ -2913,9 +2943,10 @@ static void R_SetupVBE2Funcs(void)
         }
 #endif
 
-        switch (WALLRENDER_FUNC(wallRender))
+        switch (wallRender)
         {
         case WALL_NORMAL:
+        case WALL_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case AMD_K5:
@@ -2948,7 +2979,9 @@ static void R_SetupVBE2Funcs(void)
             }
             break;
         case WALL_FLAT:
+        case WALL_FLAT_ROWS:
         case WALL_FLATTER:
+        case WALL_FLATTER_ROWS:
             colfunc = R_DrawColumnVBE2Flat;
             break;
         }
@@ -3222,9 +3255,10 @@ static void R_SetupVBE2Funcs(void)
             break;
         }
 #endif
-        switch (WALLRENDER_FUNC(wallRender))
+        switch (wallRender)
         {
         case WALL_NORMAL:
+        case WALL_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:
@@ -3261,7 +3295,9 @@ static void R_SetupVBE2Funcs(void)
             }
             break;
         case WALL_FLAT:
+        case WALL_FLAT_ROWS:
         case WALL_FLATTER:
+        case WALL_FLATTER_ROWS:
             colfunc = R_DrawColumnLowVBE2Flat;
             break;
         }
@@ -3500,9 +3536,10 @@ static void R_SetupVBE2Funcs(void)
 
         break;
     case DETAIL_POTATO:
-        switch (WALLRENDER_FUNC(wallRender))
+        switch (wallRender)
         {
         case WALL_NORMAL:
+        case WALL_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:
@@ -3525,7 +3562,9 @@ static void R_SetupVBE2Funcs(void)
             }
             break;
         case WALL_FLAT:
+        case WALL_FLAT_ROWS:
         case WALL_FLATTER:
+        case WALL_FLATTER_ROWS:
             colfunc = R_DrawColumnPotatoVBE2Flat;
             break;
         }
@@ -3746,25 +3785,34 @@ typedef struct
     void (*renderMaskedSegRange2)(drawseg_t *ds);
 } wallrenderfuncs_t;
 
-/* the tables of the seg loops of the walls of the three of them of, the modes of
-   them of WALLRENDER_TABLE of them of the number of the one of the tables of them of
-   taken of, the rows of the flat of the flat of of, the rows of the flatter of the
-   flatter of of, the of the quad of the normal of of */
-static const wallrenderfuncs_t wallrenderfuncs[3] =
+/* the tables of the seg loops of the walls of, of the number of the mode of the
+   walls of them of of indexed of, the modes of the variants of them of the seg loops
+   of the mode of the before of them of taking: the quad of the normal of the normal
+   of of, the rows of the flat of the flat of of, the rows of the flatter of the
+   flatter of of, R_SetupFlatWall of r_flatwall.c of the rows of them on turning of */
+static const wallrenderfuncs_t wallrenderfuncs[NUM_WALLRENDER] =
 {
+    /* WALL_NORMAL, WALL_NORMAL_QUAD */
     { R_RenderSegLoop, R_RenderMaskedSegRange, R_RenderMaskedSegRange2 },
+    { R_RenderSegLoop, R_RenderMaskedSegRange, R_RenderMaskedSegRange2 },
+    /* WALL_FLAT, WALL_FLAT_ROWS */
     { R_RenderSegLoopFlat, R_RenderMaskedSegRangeFlat, R_RenderMaskedSegRange2Flat },
+    { R_RenderSegLoopFlat, R_RenderMaskedSegRangeFlat, R_RenderMaskedSegRange2Flat },
+    /* WALL_FLATTER, WALL_FLATTER_ROWS */
+    { R_RenderSegLoopFlatter, R_RenderMaskedSegRangeFlatter, R_RenderMaskedSegRange2Flatter },
     { R_RenderSegLoopFlatter, R_RenderMaskedSegRangeFlatter, R_RenderMaskedSegRange2Flatter }
 };
 
-static void (*const spriterenderfuncs[3])(vissprite_t *vis) =
+static void (*const spriterenderfuncs[NUM_SPRITERENDER])(vissprite_t *vis) =
 {
+    /* SPRITE_NORMAL, SPRITE_NORMAL_QUAD */
+    R_DrawVisSprite,
     R_DrawVisSprite,
     R_DrawVisSpriteFlat,
     R_DrawVisSpriteFlatter
 };
 
-static void (*const pspriterenderfuncs[3])(vissprite_t *vis) =
+static void (*const pspriterenderfuncs[NUM_PSPRITERENDER])(vissprite_t *vis) =
 {
     R_DrawVisPSprite,
     R_DrawVisPSpriteFlat,
@@ -3867,14 +3915,14 @@ void R_ExecuteSetViewSize(void)
     projection = centerxfrac;
 #endif
 
-    /* the tables of the renderers of them of the three of the modes of them of, of
-       the numbers of the modes of them of WALLRENDER_TABLE and SPRITERENDER_TABLE of
-       of the number of the one of the tables of them of taken of */
-    renderSegLoop = wallrenderfuncs[WALLRENDER_TABLE(wallRender)].renderSegLoop;
-    renderMaskedSegRange = wallrenderfuncs[WALLRENDER_TABLE(wallRender)].renderMaskedSegRange;
-    renderMaskedSegRange2 = wallrenderfuncs[WALLRENDER_TABLE(wallRender)].renderMaskedSegRange2;
+    /* the tables of the seg loops of the walls of the renderers of the sprites of
+       them of the number of the mode of them of of indexed of, one entry of the mode
+       of of */
+    renderSegLoop = wallrenderfuncs[wallRender].renderSegLoop;
+    renderMaskedSegRange = wallrenderfuncs[wallRender].renderMaskedSegRange;
+    renderMaskedSegRange2 = wallrenderfuncs[wallRender].renderMaskedSegRange2;
 
-    drawVisSprite = spriterenderfuncs[SPRITERENDER_TABLE(spriteRender)];
+    drawVisSprite = spriterenderfuncs[spriteRender];
     drawPlayerSprite = pspriterenderfuncs[pspriteRender];
 
 #if defined(MODE_T4050)
