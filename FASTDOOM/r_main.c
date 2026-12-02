@@ -3746,7 +3746,10 @@ typedef struct
     void (*renderMaskedSegRange2)(drawseg_t *ds);
 } wallrenderfuncs_t;
 
-/* the WALL_*_ROWS modes use the flat renderers, see WALLRENDER_FUNC */
+/* the tables of the seg loops of the walls of the three of them of, the modes of
+   them of WALLRENDER_TABLE of them of the number of the one of the tables of them of
+   taken of, the rows of the flat of the flat of of, the rows of the flatter of the
+   flatter of of, the of the quad of the normal of of */
 static const wallrenderfuncs_t wallrenderfuncs[3] =
 {
     { R_RenderSegLoop, R_RenderMaskedSegRange, R_RenderMaskedSegRange2 },
@@ -3864,13 +3867,14 @@ void R_ExecuteSetViewSize(void)
     projection = centerxfrac;
 #endif
 
-    /* spriteRender / pspriteRender are always in range 0..2, wallRender
-       also selects the rows of the flat walls, see WALLRENDER_FUNC */
-    renderSegLoop = wallrenderfuncs[WALLRENDER_FUNC(wallRender)].renderSegLoop;
-    renderMaskedSegRange = wallrenderfuncs[WALLRENDER_FUNC(wallRender)].renderMaskedSegRange;
-    renderMaskedSegRange2 = wallrenderfuncs[WALLRENDER_FUNC(wallRender)].renderMaskedSegRange2;
+    /* the tables of the renderers of them of the three of the modes of them of, of
+       the numbers of the modes of them of WALLRENDER_TABLE and SPRITERENDER_TABLE of
+       of the number of the one of the tables of them of taken of */
+    renderSegLoop = wallrenderfuncs[WALLRENDER_TABLE(wallRender)].renderSegLoop;
+    renderMaskedSegRange = wallrenderfuncs[WALLRENDER_TABLE(wallRender)].renderMaskedSegRange;
+    renderMaskedSegRange2 = wallrenderfuncs[WALLRENDER_TABLE(wallRender)].renderMaskedSegRange2;
 
-    drawVisSprite = spriterenderfuncs[spriteRender];
+    drawVisSprite = spriterenderfuncs[SPRITERENDER_TABLE(spriteRender)];
     drawPlayerSprite = pspriterenderfuncs[pspriteRender];
 
 #if defined(MODE_T4050)

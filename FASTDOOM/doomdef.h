@@ -416,6 +416,14 @@ typedef enum
     NUM_SPRITERENDER
 } spriterender_t;
 
+/* the tables of the renderers of of of the three of the modes of named of, so of
+   the variants of them of the one of the tables of them of taken of: of the walls of
+   the two of the numbers of them of of, the quad of the normal of of, the rows of
+   the flat of of, the rows of the flatter of of, and the sprites of of the one of
+   the before of it of the number of taken of */
+#define WALLRENDER_TABLE(r) ((r) >> 1)
+#define SPRITERENDER_TABLE(r) ((r) < SPRITE_FLAT ? 0 : (r) - 1)
+
 typedef enum
 {
     PSPRITE_NORMAL,
