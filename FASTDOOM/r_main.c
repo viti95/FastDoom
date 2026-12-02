@@ -934,6 +934,7 @@ static void R_SetupT4050Funcs(void)
     switch (spriteRender)
     {
     case SPRITE_NORMAL:
+    case SPRITE_NORMAL_QUAD:
         spritefunc = basespritefunc = R_DrawColumnText4050;
         break;
     case SPRITE_FLAT:
@@ -1029,6 +1030,7 @@ static void R_SetupT4025Funcs(void)
     switch (spriteRender)
     {
     case SPRITE_NORMAL:
+    case SPRITE_NORMAL_QUAD:
         spritefunc = basespritefunc = R_DrawColumnText4025;
         break;
     case SPRITE_FLAT:
@@ -1123,6 +1125,7 @@ static void R_SetupT8025Funcs(void)
     switch (spriteRender)
     {
     case SPRITE_NORMAL:
+    case SPRITE_NORMAL_QUAD:
         spritefunc = basespritefunc = R_DrawColumnText8025;
         break;
     case SPRITE_FLAT:
@@ -1244,6 +1247,7 @@ static void R_SetupT8050Funcs(void)
     switch (spriteRender)
     {
     case SPRITE_NORMAL:
+    case SPRITE_NORMAL_QUAD:
         spritefunc = basespritefunc = R_DrawColumnText8050;
         break;
     case SPRITE_FLAT:
@@ -1340,15 +1344,25 @@ static void R_SetupVGAFuncs(void)
             case AMD_K5:
             case AMD_K6:
             case RISE_MP6:
-                /* the four columns of a group of the four planes of the one byte
-                   of a row of the view of them being, of the one write of a byte of
-                   the video of the mask of the planes of the four of them of named
-                   of written, the renderer of one column of the CPU of them of the
-                   fallback of the renderer of the columns kept of being */
-                colfunc = R_CHOOSE_COLUMNS4(R_DrawColumnFastLEA);
+                /* the renderer of the columns kept of the walls of of asked for
+                   being, the option of the quad of the walls of it of named of: the
+                   four columns of a group of the four planes of the one byte of a row
+                   of the view of them being, of the one write of a byte of the video
+                   of the mask of the planes of the four of them of named of written,
+                   the renderer of one column of the CPU of them of the fallback of.
+
+                   Of the option of the full of the columns kept of none taking, the
+                   renderer of one column of the CPU of them of taken */
+                if (wallRender == WALL_NORMAL_QUAD)
+                    colfunc = R_CHOOSE_COLUMNS4(R_DrawColumnFastLEA);
+                else
+                    colfunc = R_DrawColumnFastLEA;
                 break;
             default:
-                colfunc = R_CHOOSE_COLUMNS4(R_DrawColumn);
+                if (wallRender == WALL_NORMAL_QUAD)
+                    colfunc = R_CHOOSE_COLUMNS4(R_DrawColumn);
+                else
+                    colfunc = R_DrawColumn;
                 break;
             }
             break;
@@ -1361,6 +1375,7 @@ static void R_SetupVGAFuncs(void)
         switch (spriteRender)
         {
         case SPRITE_NORMAL:
+        case SPRITE_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:
@@ -1370,24 +1385,32 @@ static void R_SetupVGAFuncs(void)
             case AMD_K5:
             case AMD_K6:
             case RISE_MP6:
-                /* the columns of the sprite of the columns kept of the renderer of
-                   the frame of them being, the columns of the walls of them of the
-                   renderer of the same: of the sprite the columns of the view of the
-                   four of them of asked for, the four planes of the one byte of a row
-                   of the view of them being, of the one write of a byte of the video
-                   of the mask of the planes of the four of them of named of written,
-                   the sprite of one texture of the columns of them of one step of all
-                   of taking.
+                /* the renderer of the columns kept of the sprite of of asked for
+                   being, the option of the quad of the sprites of it of named of: of
+                   the sprite the columns of the view of the four of them of asked for,
+                   the four planes of the one byte of a row of the view of them being,
+                   of the one write of a byte of the video of the mask of the planes of
+                   the four of them of named of written, the sprite of one texture of
+                   the columns of them of one step of all of taking.
 
                    Of the sprite of the end at the columns kept handed over to the view
                    of, of the sprite of the nearer one of the view of the sprite of the
                    farther one of the view over drawn of, and of the patch of the sprite
                    of the cache of the WAD of taken being, the patch of the sprite of
-                   the next of the cache of them of moved of of of. */
-                spritefunc = basespritefunc = R_CHOOSE_COLUMNS4(R_DrawColumnFastLEA);
+                   the next of the cache of them of moved of of of.
+
+                   Of the option of the full of the columns kept of none taking, the
+                   renderer of one column of the CPU of them of taken */
+                if (spriteRender == SPRITE_NORMAL_QUAD)
+                    spritefunc = basespritefunc = R_CHOOSE_COLUMNS4(R_DrawColumnFastLEA);
+                else
+                    spritefunc = basespritefunc = R_DrawColumnFastLEA;
                 break;
             default:
-                spritefunc = basespritefunc = R_CHOOSE_COLUMNS4(R_DrawColumn);
+                if (spriteRender == SPRITE_NORMAL_QUAD)
+                    spritefunc = basespritefunc = R_CHOOSE_COLUMNS4(R_DrawColumn);
+                else
+                    spritefunc = basespritefunc = R_DrawColumn;
                 break;
             }
             break;
@@ -1396,6 +1419,13 @@ static void R_SetupVGAFuncs(void)
             spritefunc = basespritefunc = R_DrawColumnFlat;
             break;
         }
+
+        /* the option of the quad of none of the walls of the sprites of of asked
+           for being, the renderer of the columns kept of of the frame of the before
+           of dropped of: of the macro of the columns kept of of the frames of the
+           after of none of the columns of them of drawn of */
+        if (wallRender != WALL_NORMAL_QUAD && spriteRender != SPRITE_NORMAL_QUAD)
+            R_RESET_COLUMNS4();
 
         switch (pspriteRender)
         {
@@ -1547,15 +1577,26 @@ static void R_SetupVGAFuncs(void)
             case AMD_K5:
             case AMD_K6:
             case RISE_MP6:
-                /* the two columns of a group of the two pairs of the planes of the
-                   one byte of a row of the view of them being, of the one write of a
-                   byte of the video of the mask of the planes of the pixels of the
-                   view of them of named of written, the renderer of one column of
-                   the CPU of them of the fallback of being */
-                colfunc = R_CHOOSE_COLUMNS2(R_DrawColumnLowFastLEA);
+                /* the renderer of the columns kept of the walls of of asked for
+                   being, the option of the quad of the walls of it of named of: the
+                   two columns of a group of the two pairs of the planes of the one
+                   byte of a row of the view of them being, of the one write of a byte
+                   of the video of the mask of the planes of the pixels of the view of
+                   them of named of written, the renderer of one column of the CPU of
+                   them of the fallback of.
+
+                   Of the option of the full of the columns kept of none taking, the
+                   renderer of one column of the CPU of them of taken */
+                if (wallRender == WALL_NORMAL_QUAD)
+                    colfunc = R_CHOOSE_COLUMNS2(R_DrawColumnLowFastLEA);
+                else
+                    colfunc = R_DrawColumnLowFastLEA;
                 break;
             default:
-                colfunc = R_CHOOSE_COLUMNS2(R_DrawColumnLow);
+                if (wallRender == WALL_NORMAL_QUAD)
+                    colfunc = R_CHOOSE_COLUMNS2(R_DrawColumnLow);
+                else
+                    colfunc = R_DrawColumnLow;
                 break;
             }
             break;
@@ -1568,6 +1609,7 @@ static void R_SetupVGAFuncs(void)
         switch (spriteRender)
         {
         case SPRITE_NORMAL:
+        case SPRITE_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:
@@ -1577,23 +1619,33 @@ static void R_SetupVGAFuncs(void)
             case AMD_K5:
             case AMD_K6:
             case RISE_MP6:
-                /* the columns of the sprite of the columns kept of the renderer of
-                   the frame of them being: of the sprite the columns of the view of the
-                   two of them of asked for, the four planes of the one byte of a row of
-                   the view of them of the two of the planes of one column of taking, of
-                   the one write of a byte of the video of the mask of the planes of them
-                   all of named of written, the sprite of one texture of the columns of
-                   them of one step of all of taking.
+                /* the renderer of the columns kept of the sprite of of asked for
+                   being, the option of the quad of the sprites of it of named of: of
+                   the sprite the columns of the view of the two of them of asked for,
+                   the four planes of the one byte of a row of the view of them of the
+                   two of the planes of one column of taking, of the one write of a byte
+                   of the video of the mask of the planes of them all of named of
+                   written, the sprite of one texture of the columns of them of one step
+                   of all of taking.
 
                    Of the sprite of the end at the columns kept handed over to the view
                    of, of the sprite of the nearer one of the view of the sprite of the
                    farther one of the view over drawn of, and of the patch of the sprite
                    of the cache of the WAD of taken being, the patch of the sprite of
-                   the next of the cache of them of moved of of of. */
-                spritefunc = basespritefunc = R_CHOOSE_COLUMNS2(R_DrawColumnLowFastLEA);
+                   the next of the cache of them of moved of of of.
+
+                   Of the option of the full of the columns kept of none taking, the
+                   renderer of one column of the CPU of them of taken */
+                if (spriteRender == SPRITE_NORMAL_QUAD)
+                    spritefunc = basespritefunc = R_CHOOSE_COLUMNS2(R_DrawColumnLowFastLEA);
+                else
+                    spritefunc = basespritefunc = R_DrawColumnLowFastLEA;
                 break;
             default:
-                spritefunc = basespritefunc = R_CHOOSE_COLUMNS2(R_DrawColumnLow);
+                if (spriteRender == SPRITE_NORMAL_QUAD)
+                    spritefunc = basespritefunc = R_CHOOSE_COLUMNS2(R_DrawColumnLow);
+                else
+                    spritefunc = basespritefunc = R_DrawColumnLow;
                 break;
             }
             break;
@@ -1602,6 +1654,13 @@ static void R_SetupVGAFuncs(void)
             spritefunc = basespritefunc = R_DrawColumnFlatLow;
             break;
         }
+
+        /* the option of the quad of none of the walls of the sprites of of asked
+           for being, the renderer of the columns kept of of the frame of the before
+           of dropped of: of the macro of the columns kept of of the frames of the
+           after of none of the columns of them of drawn of */
+        if (wallRender != WALL_NORMAL_QUAD && spriteRender != SPRITE_NORMAL_QUAD)
+            R_RESET_COLUMNS2();
 
         switch (pspriteRender)
         {
@@ -1770,6 +1829,9 @@ static void R_SetupVGAFuncs(void)
         switch (spriteRender)
         {
         case SPRITE_NORMAL:
+            /* the renderer of the columns kept of the detail of the potato of none
+               being, the option of the quad of the renderers of the normal of taken */
+        case SPRITE_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:
@@ -1791,6 +1853,12 @@ static void R_SetupVGAFuncs(void)
             spritefunc = basespritefunc = R_DrawColumnFlatPotato;
             break;
         }
+
+        /* the renderer of the columns kept of the detail of the potato of none
+           being, the columns kept of the frame of the before of dropped of: of the
+           macro of the columns kept of of the frames of the after of none of the
+           columns of them of drawn of */
+        R_RESET_COLUMNS4();
 
         switch (pspriteRender)
         {
@@ -2021,6 +2089,7 @@ static void R_SetupBackbufferFuncs(void)
         switch (spriteRender)
         {
         case SPRITE_NORMAL:
+        case SPRITE_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case AMD_K5:
@@ -2338,6 +2407,7 @@ static void R_SetupBackbufferFuncs(void)
         switch (spriteRender)
         {
         case SPRITE_NORMAL:
+        case SPRITE_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:
@@ -2604,6 +2674,7 @@ static void R_SetupBackbufferFuncs(void)
         switch (spriteRender)
         {
         case SPRITE_NORMAL:
+        case SPRITE_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:
@@ -2885,6 +2956,7 @@ static void R_SetupVBE2Funcs(void)
         switch (spriteRender)
         {
         case SPRITE_NORMAL:
+        case SPRITE_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case AMD_K5:
@@ -3197,6 +3269,7 @@ static void R_SetupVBE2Funcs(void)
         switch (spriteRender)
         {
         case SPRITE_NORMAL:
+        case SPRITE_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:
@@ -3460,6 +3533,7 @@ static void R_SetupVBE2Funcs(void)
         switch (spriteRender)
         {
         case SPRITE_NORMAL:
+        case SPRITE_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:

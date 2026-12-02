@@ -114,6 +114,10 @@
    two of the renderers of the one function of them being. */
 void R_FlushColumn(void);
 
+/* The columns kept of the frame before dropped, of the renderer of the columns
+   kept of none of the renderers of the frame of asked for being. */
+void R_ResetColumns(void);
+
 /* The middle rows of a group of two columns of one light table and of one
    step: the group of the columns kept in col2slots, of the x of them in
    col2x, of the first of their rows in col2y and of their number in col2rows,
@@ -156,11 +160,13 @@ void (*R_SetupColumn2(void (*fallback)(void)))(void);
 
 #define R_CHOOSE_COLUMNS2(fallback) R_SetupColumn2(fallback)
 #define R_FLUSH_COLUMNS2() do { if (colp) R_FlushColumn(); } while (0)
+#define R_RESET_COLUMNS2() R_ResetColumns()
 
 #else
 
 #define R_CHOOSE_COLUMNS2(fallback) (fallback)
 #define R_FLUSH_COLUMNS2() ((void)0)
+#define R_RESET_COLUMNS2() ((void)0)
 
 #endif
 

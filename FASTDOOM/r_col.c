@@ -29,6 +29,11 @@
 //	the seg loops purge when they take a lump, so every such loop hands the
 //	columns kept to the view first, with R_FLUSH_COLUMNS4() and R_FLUSH_COLUMNS2(),
 //	which test colp, the number of the columns kept of the renderer of the frame.
+//	Of the option of the quad of the walls of the sprites of of asked for being, of
+//	the modes planar of them, the renderers of the columns kept of of taken, and of
+//	the option of the full of the renderers of the one column of them of taken, the
+//	columns kept of the frame of the before of dropped with R_RESET_COLUMNS4() and
+//	R_RESET_COLUMNS2() of.
 //
 //	The middle rows of a group are of the file of asm of the renderer of them,
 //	col2.asm and col4.asm, which draw the group of one light table and of one step
@@ -1430,6 +1435,26 @@ typedef struct
     colrun_t run;
 } colcfg_t;
 
+/* Called when the renderers of the frame are set up and the renderer of the
+   columns kept of none of them of asked for being, the walls of the sprites of of
+   the option of the normal of of taken being: the columns kept of the frame of the
+   before of dropped of, so of the macro of the columns kept of of the frames of the
+   after of none of the columns of them of drawn of. */
+void R_ResetColumns(void)
+{
+    int i;
+
+    /* every one of the groups of none of its columns kept left */
+    for (i = 0; i < COL_GROUP; i++)
+        pending[i] = 0;
+
+    nglist = 0;
+    gmask = 0;
+    busy = -1;
+    gcount = 0;
+    colp = 0;
+}
+
 /* The setup of the renderer of the frame: the columns kept of the frame before
    are dropped and the shape of the renderer of it is taken.
 
@@ -1451,19 +1476,12 @@ static void (*R_SetupColumn(void (*fallback)(void), const colcfg_t *cfg))(void)
 {
 #if !defined(USE_COLUMNSPLANAR)
     unsigned long base;
-#endif
+#else
     int i;
+#endif
 
-    /* the columns kept of the frame before dropped, every one of the groups of
-       none of its columns kept left */
-    for (i = 0; i < COL_GROUP; i++)
-        pending[i] = 0;
-
-    nglist = 0;
-    gmask = 0;
-    busy = -1;
-    gcount = 0;
-    colp = 0;
+    /* the columns kept of the frame before dropped */
+    R_ResetColumns();
 
     /* the shape of the renderer of the frame, the state of the file being one */
     gslot = cfg->columns;

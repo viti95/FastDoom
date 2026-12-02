@@ -135,7 +135,10 @@ const opt_t opts[NUMOPTS] = {
     { "-maxdemo",      "Maximum demo size (KB)", "" },
     { "-benchmark",    "Benchmark (single <demo> or file <demo> <file>)", "" },
     { "-loadgame",     "Load a saved game (1-9)", "" },
-    { "-advanced",     "Run the advanced benchmark loop" }
+    { "-advanced",     "Run the advanced benchmark loop" },
+    /* Planar VGA rendering of the four planes of one byte. */
+    { "-quadWall",     "4-plane walls (planar VGA modes)" },
+    { "-quadSprite",   "4-plane sprites (planar VGA modes)" }
 };
 
 /*

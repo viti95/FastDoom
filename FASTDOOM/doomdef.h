@@ -376,17 +376,24 @@ typedef enum
 typedef enum
 {
     WALL_NORMAL,
+    /* the walls of the columns kept of, of the modes planar of the four of a group
+       of the four planes of the one byte of a row of the view of them being, of the
+       one write of a byte of the video of the pixels of the four of them of drawn */
+    WALL_NORMAL_QUAD,
     WALL_FLAT,
-    WALL_FLATTER,
     /* the flat walls, painted row by row, one span per row */
     WALL_FLAT_ROWS,
+    WALL_FLATTER,
     WALL_FLATTER_ROWS,
     NUM_WALLRENDER
 } wallrender_t;
 
-/* the walls painted row by row use the seg loops of the matching flat
-   walls, R_SetupFlatWall of r_flatwall.c turning the rows on for them */
-#define WALLRENDER_FUNC(r) ((r) < WALL_FLAT_ROWS ? (r) : ((r) - WALL_FLAT_ROWS + WALL_FLAT))
+/* the walls of the columns kept of use the seg loops of the walls of the normal
+   of, and the walls painted row by row use the seg loops of the matching flat
+   walls, R_SetupFlatWall of r_flatwall.c turning the rows on for them, so every
+   one of the numbers of them of the odd of a variant of the one of the before of
+   it of named of, the seg loops of them of taken of */
+#define WALLRENDER_FUNC(r) (((r) & 1) ? ((r) - 1) : (r))
 
 /* How the sky is drawn: its texture, one flat color drawn column by column,
    or the same flat color drawn row by row (see R_DrawSkyFlatRows) */
@@ -401,6 +408,9 @@ typedef enum
 typedef enum
 {
     SPRITE_NORMAL,
+    /* the sprites of the columns kept of, of the modes planar of them of the columns
+       of a group of the planes of the one byte of a row of the view of them being */
+    SPRITE_NORMAL_QUAD,
     SPRITE_FLAT,
     SPRITE_FLATTER,
     NUM_SPRITERENDER
