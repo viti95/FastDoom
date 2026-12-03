@@ -105,6 +105,8 @@ void M_ChangeValueFile(unsigned int position, char *token)
     case 2:
         if (M_CheckValue(token, "default"))
             visplaneRender = VISPLANES_NORMAL;
+        if (M_CheckValue(token, "normalrows"))
+            visplaneRender = VISPLANES_NORMAL_ROWS;
         if (M_CheckValue(token, "flat"))
             visplaneRender = VISPLANES_FLAT;
         if (M_CheckValue(token, "flatter"))

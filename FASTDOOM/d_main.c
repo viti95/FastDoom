@@ -1603,6 +1603,7 @@ void D_DoomMain(void)
         screenblocks = forceScreenSize;
     }
 
+    M_CheckParmOptionalValue("-spanRows", &visplaneRender, VISPLANES_NORMAL_ROWS);
     M_CheckParmOptionalValue("-flatSpan", &visplaneRender, VISPLANES_FLAT);
     M_CheckParmOptionalValue("-flatterSpan", &visplaneRender, VISPLANES_FLATTER);
     M_CheckParmOptionalValue("-flatWall", &wallRender, WALL_FLAT);

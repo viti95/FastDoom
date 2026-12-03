@@ -959,6 +959,7 @@ static void R_SetupT4050Funcs(void)
 
     switch (visplaneRender)
     {
+    case VISPLANES_NORMAL_ROWS:
     case VISPLANES_NORMAL:
         drawPlanes = R_DrawPlanes;
         mapPlane = R_MapPlane;
@@ -1058,6 +1059,7 @@ static void R_SetupT4025Funcs(void)
 
     switch (visplaneRender)
     {
+    case VISPLANES_NORMAL_ROWS:
     case VISPLANES_NORMAL:
         drawPlanes = R_DrawPlanes;
         mapPlane = R_MapPlane;
@@ -1156,6 +1158,7 @@ static void R_SetupT8025Funcs(void)
 
     switch (visplaneRender)
     {
+    case VISPLANES_NORMAL_ROWS:
     case VISPLANES_NORMAL:
         drawPlanes = R_DrawPlanes;
         mapPlane = R_MapPlane;
@@ -1281,6 +1284,7 @@ static void R_SetupT8050Funcs(void)
 
     switch (visplaneRender)
     {
+    case VISPLANES_NORMAL_ROWS:
     case VISPLANES_NORMAL:
         drawPlanes = R_DrawPlanes;
         mapPlane = R_MapPlane;
@@ -1494,6 +1498,27 @@ static void R_SetupVGAFuncs(void)
 
         switch (visplaneRender)
         {
+        /* the visplanes of the planar modes painted row by row, one plane
+           of the video at a time, with the mask of the video written once
+           per row and plane of it */
+        case VISPLANES_NORMAL_ROWS:
+            drawPlanes = R_DrawPlanesRows;
+            mapPlane = R_MapPlane;
+            clearPlanes = R_ClearPlanes;
+            switch (selectedCPU)
+            {
+            case INTEL_386SX:
+            case INTEL_386DX:
+            case CYRIX_386DLC:
+            case CYRIX_486:
+                spanfunc = R_DrawSpan386SX;
+                break;
+            default:
+                spanfunc = R_DrawSpan;
+                break;
+            }
+            R_SetupPlanarRows(R_DrawPlanes);
+            break;
         case VISPLANES_NORMAL:
             drawPlanes = R_DrawPlanes;
             mapPlane = R_MapPlane;
@@ -1732,6 +1757,7 @@ static void R_SetupVGAFuncs(void)
 
         switch (visplaneRender)
         {
+        case VISPLANES_NORMAL_ROWS:
         case VISPLANES_NORMAL:
             drawPlanes = R_DrawPlanes;
             mapPlane = R_MapPlane;
@@ -1933,6 +1959,7 @@ static void R_SetupVGAFuncs(void)
 
         switch (visplaneRender)
         {
+        case VISPLANES_NORMAL_ROWS:
         case VISPLANES_NORMAL:
             drawPlanes = R_DrawPlanes;
             mapPlane = R_MapPlane;
@@ -2215,6 +2242,7 @@ static void R_SetupBackbufferFuncs(void)
 
         switch (visplaneRender)
         {
+        case VISPLANES_NORMAL_ROWS:
         case VISPLANES_NORMAL:
             drawPlanes = R_DrawPlanes;
             mapPlane = R_MapPlane;
@@ -2533,6 +2561,7 @@ static void R_SetupBackbufferFuncs(void)
 
         switch (visplaneRender)
         {
+        case VISPLANES_NORMAL_ROWS:
         case VISPLANES_NORMAL:
             drawPlanes = R_DrawPlanes;
             mapPlane = R_MapPlane;
@@ -2794,6 +2823,7 @@ static void R_SetupBackbufferFuncs(void)
 
         switch (visplaneRender)
         {
+        case VISPLANES_NORMAL_ROWS:
         case VISPLANES_NORMAL:
             drawPlanes = R_DrawPlanes;
             mapPlane = R_MapPlane;
@@ -3091,6 +3121,7 @@ static void R_SetupVBE2Funcs(void)
 
         switch (visplaneRender)
         {
+        case VISPLANES_NORMAL_ROWS:
         case VISPLANES_NORMAL:
             drawPlanes = R_DrawPlanes;
             mapPlane = R_MapPlane;
@@ -3404,6 +3435,7 @@ static void R_SetupVBE2Funcs(void)
 
         switch (visplaneRender)
         {
+        case VISPLANES_NORMAL_ROWS:
         case VISPLANES_NORMAL:
             drawPlanes = R_DrawPlanes;
             mapPlane = R_MapPlane;
@@ -3662,6 +3694,7 @@ static void R_SetupVBE2Funcs(void)
 
         switch (visplaneRender)
         {
+        case VISPLANES_NORMAL_ROWS:
         case VISPLANES_NORMAL:
             drawPlanes = R_DrawPlanes;
             mapPlane = R_MapPlane;

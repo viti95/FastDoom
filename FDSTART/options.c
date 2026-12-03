@@ -138,7 +138,8 @@ const opt_t opts[NUMOPTS] = {
     { "-advanced",     "Run the advanced benchmark loop" },
     /* Planar VGA rendering of the four planes of one byte. */
     { "-quadWall",     "4-plane walls (planar VGA modes)" },
-    { "-quadSprite",   "4-plane sprites (planar VGA modes)" }
+    { "-quadSprite",   "4-plane sprites (planar VGA modes)" },
+    { "-spanRows",     "Floors and ceilings row by row (planar VGA modes)" }
 };
 
 /*

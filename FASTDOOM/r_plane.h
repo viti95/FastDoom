@@ -37,6 +37,13 @@ void R_MapPlane(int y);
 void R_MapPlaneFlat(int y);
 
 void R_DrawPlanes(void);
+
+/* the textured visplanes of the planar modes painted row by row, one plane
+   of the video at a time; it needs the renderer of the spans of the mode
+   for the frames that overflow the pool of the spans of the rows */
+void R_DrawPlanesRows(void);
+void R_SetupPlanarRows(void (*fallback)(void));
+
 void R_DrawPlanesFlatter(void);
 void R_DrawPlanesFlatterLow(void);
 void R_DrawPlanesFlatterPotato(void);

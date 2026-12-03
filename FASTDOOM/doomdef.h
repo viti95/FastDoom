@@ -368,6 +368,10 @@ typedef enum
 typedef enum
 {
     VISPLANES_NORMAL,
+    /* the textured visplanes of the planar modes painted row by row, one
+       plane of the video at a time, to write the mask of the video with
+       the OUT instruction as rare as possible */
+    VISPLANES_NORMAL_ROWS,
     VISPLANES_FLAT,
     VISPLANES_FLATTER,
     NUM_VISPLANESRENDER
