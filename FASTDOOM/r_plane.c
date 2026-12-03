@@ -1185,16 +1185,16 @@ void R_DrawPlanesFlatterPotatoBackbuffer(void)
  * The renderers of the spans of the planar modes (R_DrawSpan, of the files
  * planar*.asm) paint the pixels of one plane of the video at a time, and
  * write the map mask register of the plane with the OUT instruction once
- * per span; the OUT instruction is slow of the cards of the ISA bus, so
- * the sweep of the visplanes keeps the spans of the rows of the frame of
- * the plane of the video, and the renderer of the rows paints them, one
- * plane of the video at a time, with the mask written once per row and
- * plane of the video.
+ * per span; the OUT instruction is slow of the cards of the bus of ISA, so
+ * the sweep of the visplanes keeps the spans of the rows of the frame, and
+ * the renderer of the rows paints them all with the mask of the plane
+ * written once per plane of the video, so once for the frame.
  *
- * The pixels of the same plane of the video are the ones of the columns
- * 4 apart, so they are painted as the 16 bits renderers do, with the pairs
- * of them painted of the even address with one write of a word, and with
- * the pair not aligned flushed with one write of a byte.
+ * The pixels of the same plane of the video are the ones of the columns 4
+ * apart, of the bytes one after the other of the row of the plane of the
+ * video, of 80 bytes, so the run of them of a span is painted with words of
+ * 32 bits, of the address aligned of the quad, with the bytes of the run
+ * before and after of the aligned quad flushed one by one.
  */
 
 #if defined(MODE_X) || defined(MODE_Y) || defined(MODE_Y_HALF)
@@ -1210,7 +1210,8 @@ void R_DrawPlanesFlatterPotatoBackbuffer(void)
    plane of the column x1, as R_MapPlane works it out. */
 typedef struct
 {
-    /* index of the next span of the row of the video, 0 of the last one */
+    /* the offset of the next span of the row of the video of the units of
+       the 8 bytes of the pool, 0 of the last one */
     short next;
 
     /* the columns of the span, as ds_x1 and ds_x2 of the spans */
@@ -1231,13 +1232,21 @@ typedef struct
    the mode, as if the option was the normal one. The sweep of the planes
    of a frame of the view gives the spans of the edges of them, of the
    order of the segments of it, so of the hundreds, and 2048 of them of 24
-   bytes are 48 KB of the group of the data of the program. */
+   bytes are 48 KB of the group of the data of the program.
+
+   The span is of 24 bytes, a multiple of the 8 bytes of the units of the
+   links of the lists of the rows, so the walk of a list of a row adds to
+   the base of the pool a shift of the link, instead of a multiply of the
+   link for the size of the span. The links are the indexes of the pool of
+   the units of its 8 bytes, 0 the first span of the pool, -1 the end of a
+   list, so the head of a row of the video of -1 of the rows without spans. */
 #define PLANEROWSPANS 2048
+#define PLANEROWSHIFT 3
 
 static planerowspan_t planerowspans[PLANEROWSPANS];
 
-/* the index of the first span of each row of the video, and the index of
-   the last one added to it, 0 of the rows without spans */
+/* the link of the first span of each row of the video, and the link of the
+   last one added to it, -1 of the rows without spans */
 static short planerowhead[SCREENHEIGHT];
 static short planerowtail[SCREENHEIGHT];
 
@@ -1255,6 +1264,19 @@ static void (*planerowfallback)(void);
 #define PLANEROWTEXEL(f) \
     (int)((((f) >> 10) & 0x3f) << 6 | (((f) >> 26) & 0x3f))
 
+/* the end of the lists of the rows of the video */
+#define PLANEROWEND ((short)-1)
+
+/* the link of the span of the pool of the index of it, of the units of the
+   8 bytes of the pool, of the size of the span a multiple of them */
+#define PLANEROWSPANLINK(i) \
+    (short)((i) * (sizeof(planerowspan_t) >> PLANEROWSHIFT))
+
+/* the span of the pool of the link of a list of the rows */
+#define PLANEROWSPAN(link) \
+    ((planerowspan_t *)((byte *)planerowspans \
+                        + ((unsigned int)(link) << PLANEROWSHIFT)))
+
 /* Add to the list of the row y the span of the plane of the visplane from
    the column x1 to the column x2, with the mapping of the plane that
    R_MapPlane leaves in the globals of the spans. */
@@ -1268,6 +1290,7 @@ static void R_AddPlaneRow(int y, int x1, int x2, byte *plsource)
     unsigned int index;
     lighttable_t *colormap;
     planerowspan_t *span;
+    short link;
 
     BOUNDS_CHECK(x1, y);
 
@@ -1340,8 +1363,9 @@ static void R_AddPlaneRow(int y, int x1, int x2, byte *plsource)
     }
 
     span = &planerowspans[planerowcount];
+    link = PLANEROWSPANLINK(planerowcount);
 
-    span->next = 0;
+    span->next = PLANEROWEND;
     span->x1 = (short)x1;
     span->x2 = (short)x2;
     span->frac = frac;
@@ -1349,19 +1373,20 @@ static void R_AddPlaneRow(int y, int x1, int x2, byte *plsource)
     span->source = plsource;
     span->colormap = colormap;
 
-    if (planerowhead[y] == 0)
-        planerowhead[y] = (short)(planerowcount + 1);
+    if (planerowhead[y] == PLANEROWEND)
+        planerowhead[y] = link;
     else
-        planerowspans[planerowtail[y]].next = (short)(planerowcount + 1);
+        PLANEROWSPAN(planerowtail[y])->next = link;
 
-    planerowtail[y] = (short)planerowcount;
+    planerowtail[y] = link;
 
     planerowcount++;
 }
 
 /* Paint the spans of the rows of the frame, one plane of the video at a
-   time: the mask of the plane is written once per row of the video, and
-   all the spans of the row that fall of the plane are painted with it. */
+   time: the mask of the plane is written once for the plane of the video,
+   so once for the frame, and with it are painted all the pixels of the
+   plane of all the spans of all the rows of it. */
 static void R_DrawPlaneRows(void)
 {
     planerowspan_t *span;
@@ -1372,32 +1397,36 @@ static void R_DrawPlaneRows(void)
     unsigned int frac;
     unsigned int step;
     unsigned int step4;
+    unsigned int color;
     int index;
-    int color;
     int count;
+    int lead;
     int skip;
     int x;
     int y;
-    int i;
+    int link;
     int plane;
 
-    for (y = 0; y < viewheight; y++)
+    for (plane = 0; plane < 4; plane++)
     {
-        if (planerowhead[y] == 0)
-            continue;
+        /* the plane of the video of the pixels of the columns of the group
+           of four of the column of the number of the plane, with the mask
+           of it written once, kept for all the writes of the plane */
+        outp(SC_INDEX + 1, 1 << plane);
 
-        for (plane = 0; plane < 4; plane++)
+        for (y = 0; y < viewheight; y++)
         {
-            /* the plane of the video of the pixels of the columns of the
-               group of four of the column of the number of the plane */
-            outp(SC_INDEX + 1, 1 << plane);
+            if (planerowhead[y] == PLANEROWEND)
+                continue;
 
+            /* the row of the plane of the video, of the 80 bytes of the row
+               of the view of the 320 columns of the 4 planes of 80 bytes */
             row = destview + Mul80(y);
 
-            for (i = planerowhead[y]; i != 0; )
+            for (link = planerowhead[y]; link != PLANEROWEND; )
             {
-                span = &planerowspans[i - 1];
-                i = span->next;
+                span = PLANEROWSPAN(link);
+                link = span->next;
 
                 /* the first pixel of the span that the plane of the video
                    paints, at the column of the same plane of the group of
@@ -1415,24 +1444,39 @@ static void R_DrawPlaneRows(void)
                 frac = span->frac;
                 step4 = step << 2;
 
+                /* the mapping of the first pixel of the plane, with the step
+                   added the jumps of the column of the group of four, with
+                   two adds that the loop of the jumps spares */
+                if (skip & 1)
+                    frac += step;
+                if (skip & 2)
+                    frac += step << 1;
+
                 dest = row + (x >> 2);
                 count = ((span->x2 - x) >> 2) + 1;
 
-                while (skip--)
-                    frac += step;
+                /* the bytes of the run that are before of the address
+                   aligned of the quad, flushed one by one */
+                lead = (4 - ((int)(unsigned int)dest & 3)) & 3;
 
-                /* the first pair of the pixels of the plane is not aligned
-                   of the even address, flush it with one byte */
-                if (((unsigned int)dest) & 1)
+                if (lead > count)
+                    lead = count;
+
+                while (lead-- > 0)
                 {
                     index = PLANEROWTEXEL(frac);
                     *dest = colormap[source[index]];
+
                     frac += step4;
                     dest++;
                     count--;
                 }
 
-                while (count >= 2)
+                /* the run of the pixels of the plane, of the bytes one after
+                   the other, painted 4 of them with one word of 32 bits: the
+                   byte of the column less of the quad is the less of the
+                   word, of the machine of the bytes less first */
+                while (count >= 4)
                 {
                     index = PLANEROWTEXEL(frac);
                     color = colormap[source[index]];
@@ -1442,17 +1486,28 @@ static void R_DrawPlaneRows(void)
                     color |= colormap[source[index]] << 8;
                     frac += step4;
 
-                    *(unsigned short *)dest = (unsigned short)color;
+                    index = PLANEROWTEXEL(frac);
+                    color |= colormap[source[index]] << 16;
+                    frac += step4;
 
-                    dest += 2;
-                    count -= 2;
+                    index = PLANEROWTEXEL(frac);
+                    color |= (unsigned int)colormap[source[index]] << 24;
+                    frac += step4;
+
+                    *(unsigned int *)dest = color;
+
+                    dest += 4;
+                    count -= 4;
                 }
 
-                /* the last pixel of the span, without a pair */
-                if (count)
+                /* the last pixels of the span, without the word of 32 bits */
+                while (count-- > 0)
                 {
                     index = PLANEROWTEXEL(frac);
                     *dest = colormap[source[index]];
+
+                    frac += step4;
+                    dest++;
                 }
             }
         }
@@ -1482,7 +1537,7 @@ void R_DrawPlanesRows(void)
     planerowcount = 0;
     planerowoverflow = 0;
 
-    SetWords(planerowhead, 0, SCREENHEIGHT);
+    SetWords(planerowhead, -1, SCREENHEIGHT);
 
     for (pl = visplanes; pl < lastvisplane; pl++)
     {
