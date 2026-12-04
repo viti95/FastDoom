@@ -645,9 +645,7 @@ CODE_SYM_DEF R_DrawPlaneRowsPlanar
   movzx ebx,word [esi+RSPAN_X1]
   movzx eax,word [esi+RSPAN_X2]
   mov   ecx,[rrowsplane]
-  mov   edx,ebx
-  and   edx,3
-  sub   ecx,edx
+  sub   ecx,ebx
   and   ecx,3
   add   ebx,ecx
   cmp   ebx,eax
@@ -688,10 +686,9 @@ CODE_SYM_DEF R_DrawPlaneRowsPlanar
   jnz   .headloop
 
 .quadcheck:
-  mov   ebx,edx
-  sub   ebx,edi
-  cmp   ebx,4
-  jb    .tailloop
+  lea   ebx,[edi+4]
+  cmp   ebx,edx
+  ja    .tailloop
 .quadloop:
   mov   edx,ebp
   shr   edx,10
