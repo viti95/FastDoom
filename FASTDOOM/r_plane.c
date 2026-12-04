@@ -1207,7 +1207,13 @@ void R_DrawPlanesFlatterPotatoBackbuffer(void)
 
 /* One span of a row of the frame: the segment of the row of the plane of
    the visplane between the columns x1 and x2, with the mapping of the
-   plane of the column x1, as R_MapPlane works it out. */
+   plane of the column x1, as R_MapPlane works it out.
+
+   The renderer of the rows of the ASM, of planar2.asm, reads the fields of
+   the span with the offsets of the them of the order of the them, so the
+   order of the fields of the span, and the types of the them of the 2 of a
+   short and of the 4 of an unsigned int, of a fixed_t and of a pointer, are
+   the of the ASM, of the check of them of the compile time of below. */
 typedef struct
 {
     /* the offset of the next span of the row of the video of the units of
@@ -1243,11 +1249,17 @@ typedef struct
 #define PLANEROWSPANS 2048
 #define PLANEROWSHIFT 3
 
-static planerowspan_t planerowspans[PLANEROWSPANS];
+/* The pool of the spans and the head of the lists of the rows are read by
+   the renderer of the rows of the ASM, of planar2.asm, so they are not of
+   the file: the renderer of the ASM walks the lists of the rows with the
+   head of them, of the 2 bytes of a short of each row, and the spans of
+   the pool with the links of them, of the units of the 8 bytes of it. */
+planerowspan_t planerowspans[PLANEROWSPANS];
 
 /* the link of the first span of each row of the video, and the link of the
-   last one added to it, -1 of the rows without spans */
-static short planerowhead[SCREENHEIGHT];
+   last one added to it, -1 of the rows without spans; the head of them is
+   read by the renderer of the rows of the ASM */
+short planerowhead[SCREENHEIGHT];
 static short planerowtail[SCREENHEIGHT];
 
 static int planerowcount;
@@ -1276,6 +1288,26 @@ static void (*planerowfallback)(void);
 #define PLANEROWSPAN(link) \
     ((planerowspan_t *)((byte *)planerowspans \
                         + ((unsigned int)(link) << PLANEROWSHIFT)))
+
+/* the renderer of the rows of the ASM, of planar2.asm, reads the span with
+   the offsets of the fields of the them of the 2 of the x1, of the 4 of the
+   x2, of the 8 of the frac, of the 12 of the step, of the 16 of the source
+   and of the 20 of the colormap, and walks the lists of the rows with the
+   links of them of the units of the 8 bytes of the pool, of the size of the
+   span a multiple of the 8 of the them: the fields of the span are of the
+   2 bytes of a short of the them, of the 4 of an unsigned int and of a
+   fixed_t and of a pointer of the them, so the sum of the sizes of the
+   fields of the them, with the padding of the align of them, of the 24 of
+   the size of the span, is the only one that puts the fields of the them in
+   the offsets of the them of the ASM: the check of them of the compile time,
+   of the same way of the width of the screen aligned of the 4 of the groups
+   of the pixels of the colscreenswidthaligned of r_col.c */
+typedef char planerowspancheck[(sizeof(planerowspan_t) == 24
+       && sizeof(short) == 2 && sizeof(unsigned int) == 4
+       && sizeof(fixed_t) == 4 && sizeof(byte *) == 4
+       && sizeof(lighttable_t *) == 4
+       && (sizeof(short) * 3 + sizeof(unsigned int) * 1 + sizeof(fixed_t) * 1
+           + sizeof(byte *) + sizeof(lighttable_t *)) == 22) ? 1 : -1];
 
 /* Add to the list of the row y the span of the plane of the visplane from
    the column x1 to the column x2, with the mapping of the plane that
@@ -1384,135 +1416,43 @@ static void R_AddPlaneRow(int y, int x1, int x2, byte *plsource)
 }
 
 /* Paint the spans of the rows of the frame, one plane of the video at a
-   time: the mask of the plane is written once for the plane of the video,
-   so once for the frame, and with it are painted all the pixels of the
-   plane of all the spans of all the rows of it. */
-static void R_DrawPlaneRows(void)
-{
-    planerowspan_t *span;
-    byte *row;
-    byte *dest;
-    byte *source;
-    byte *colormap;
-    unsigned int frac;
-    unsigned int step;
-    unsigned int step4;
-    unsigned int color;
-    int index;
-    int count;
-    int lead;
-    int skip;
-    int x;
-    int y;
-    int link;
-    int plane;
+   time: the register of the map mask of the plane is written with the OUT
+   instruction once for the plane of the video, so once for the frame, and
+   with it are painted all the pixels of the plane of all the spans of all
+   the rows of it.
 
-    for (plane = 0; plane < 4; plane++)
-    {
-        /* the plane of the video of the pixels of the columns of the group
-           of four of the column of the number of the plane, with the mask
-           of it written once, kept for all the writes of the plane */
-        outp(SC_INDEX + 1, 1 << plane);
+   The renderer of the them is of the ASM of planar2.asm, of the planar
+   modes, of the same mapping of the spans of the file: it walks the lists
+   of the rows of the head of the them, and the spans of the pool of the
+   links of them, and it paints the bytes of the row of the plane of the
+   video of the run of the pixels of the span, the head of it before of the
+   address aligned of the quad one by one, the quads of them with the four
+   bytes of one write of 32 bits of each one, of the quad of the address
+   aligned of the them, and the tail of it one by one. The row of the plane of the video is kept added the width of the
+   plane of the row, of the 80 bytes of it, of the row of the video to the
+   next one, and the row of the video without spans is skipped with the -1
+   of the head of it. The step of the position of the plane is kept
+   multiplied by four, of the jump of the column of the group of the four of
+   the columns of the plane, and the mapping of the first pixel of the plane
+   of the span is the of the span jumped the step the number of the columns
+   of the group of them that the plane skips before of the first one of it.
 
-        for (y = 0; y < viewheight; y++)
-        {
-            if (planerowhead[y] == PLANEROWEND)
-                continue;
+   The index of the texel of the flat is got of the 12 bits of them of the
+   6 bits of the column of the flat, of the bits 10 to 15 of the position,
+   over the 6 bits of its row, of the bits 26 to 31 of it: the column in
+   the low 6 bits of them of the register of the index, and the row brought
+   over the column of them with the SHLD instruction of the 6 of them, of
+   the 64 bits of the pair of the register of the index with the register of
+   the position, as the two SHLD instructions of the spans of the file.
 
-            /* the row of the plane of the video, of the 80 bytes of the row
-               of the view of the 320 columns of the 4 planes of 80 bytes */
-            row = destview + Mul80(y);
-
-            for (link = planerowhead[y]; link != PLANEROWEND; )
-            {
-                span = PLANEROWSPAN(link);
-                link = span->next;
-
-                /* the first pixel of the span that the plane of the video
-                   paints, at the column of the same plane of the group of
-                   four of its column, and 4 columns apart of the pixels of
-                   the plane */
-                skip = (plane - (span->x1 & 3)) & 3;
-                x = span->x1 + skip;
-
-                if (x > span->x2)
-                    continue;
-
-                source = span->source;
-                colormap = (byte *)span->colormap;
-                step = (unsigned int)span->step;
-                frac = span->frac;
-                step4 = step << 2;
-
-                /* the mapping of the first pixel of the plane, with the step
-                   added the jumps of the column of the group of four, with
-                   two adds that the loop of the jumps spares */
-                if (skip & 1)
-                    frac += step;
-                if (skip & 2)
-                    frac += step << 1;
-
-                dest = row + (x >> 2);
-                count = ((span->x2 - x) >> 2) + 1;
-
-                /* the bytes of the run that are before of the address
-                   aligned of the quad, flushed one by one */
-                lead = (4 - ((int)(unsigned int)dest & 3)) & 3;
-
-                if (lead > count)
-                    lead = count;
-
-                while (lead-- > 0)
-                {
-                    index = PLANEROWTEXEL(frac);
-                    *dest = colormap[source[index]];
-
-                    frac += step4;
-                    dest++;
-                    count--;
-                }
-
-                /* the run of the pixels of the plane, of the bytes one after
-                   the other, painted 4 of them with one word of 32 bits: the
-                   byte of the column less of the quad is the less of the
-                   word, of the machine of the bytes less first */
-                while (count >= 4)
-                {
-                    index = PLANEROWTEXEL(frac);
-                    color = colormap[source[index]];
-                    frac += step4;
-
-                    index = PLANEROWTEXEL(frac);
-                    color |= colormap[source[index]] << 8;
-                    frac += step4;
-
-                    index = PLANEROWTEXEL(frac);
-                    color |= colormap[source[index]] << 16;
-                    frac += step4;
-
-                    index = PLANEROWTEXEL(frac);
-                    color |= (unsigned int)colormap[source[index]] << 24;
-                    frac += step4;
-
-                    *(unsigned int *)dest = color;
-
-                    dest += 4;
-                    count -= 4;
-                }
-
-                /* the last pixels of the span, without the word of 32 bits */
-                while (count-- > 0)
-                {
-                    index = PLANEROWTEXEL(frac);
-                    *dest = colormap[source[index]];
-
-                    frac += step4;
-                    dest++;
-                }
-            }
-        }
-    }
-}
+   The renderer of the ASM uses no stack of the machine of the 386 and of
+   the 486: the state of the loops of the rows of the video, of the plane of
+   them, of the head of the lists of the rows, of the span and of the end of
+   the run of the plane of the span, is kept over the slots of the data of
+   the ASM, of the 4 bytes of each one, of the reads and of the writes of
+   them only of the span and of the row of them, so not of the loops of the
+   pixels of it. */
+void R_DrawPlaneRowsPlanar(void);
 
 /* R_PLANEROWS_CORE_END */
 
@@ -1630,7 +1570,9 @@ void R_DrawPlanesRows(void)
         return;
     }
 
-    R_DrawPlaneRows();
+    /* the renderer of the rows of the ASM, with the mask of the plane of
+       the video written once for every plane of the 4 of them */
+    R_DrawPlaneRowsPlanar();
 
     outp(SC_INDEX + 1, 0x0f);
 }

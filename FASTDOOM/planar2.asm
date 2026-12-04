@@ -23,6 +23,12 @@ BITS 32
 %include "defs.inc"
 
 extern _destview
+extern _viewheight
+
+; the pool of the spans of the rows of the frame, and the head of the list
+; of them of every row of the video, of the renderer of the rows
+extern _planerowspans
+extern _planerowhead
 
 BEGIN_DATA_SECTION
 lutx2:      db 1,3,7,15
@@ -37,6 +43,23 @@ curx:       dd 0
 curpx:      dd 0
 endpx:      dd 0
 loopcount:  dd 0
+
+; the state of the renderer of the rows of the spans, of the slots of the
+; data of it, as the slots of the dest and of the frac of the spans above:
+; the renderer of the rows uses no stack of the them, of the machine of the
+; 386 and of the 486, keeping the state of the loops of the rows of them
+; and of the spans of them over the slots, and writing the memory of the
+; video with the only writes of the memory of the loops of the pixels
+rrowsrow:   dd 0
+rrowsrows:  dd 0
+rrowsplane: dd 0
+rrowshead:  dd 0
+rrowsspan:  dd 0
+rrowsend:   dd 0
+rrowsebx:   dd 0
+rrowsesi:   dd 0
+rrowsedi:   dd 0
+rrowsebp:   dd 0
 
 BEGIN_CODE_SECTION
 
@@ -564,6 +587,277 @@ CODE_SYM_DEF R_DrawSpanFlatPotato
 	pop		ebx
 	ret
 
+
+; ===========================================================================
+; R_DrawPlaneRowsPlanar
+;
+; the spans of the rows of the frame of the visplanes, painted one plane of
+; the video at a time: the register of the map mask of the plane is written
+; with the OUT instruction once per plane of the video, so once per frame,
+; and with it are painted all the pixels of the plane of all the spans of
+; all the rows of it.
+;
+; Of the spans of a row of the video, it paints the pixels of the columns of
+; the group of four of the column of the number of the plane, 4 columns
+; apart of each other, of the bytes one after the other of the row of the
+; plane, of the 80 bytes of it: the bytes of the run before of the address
+; aligned of the quad, flushed one by one, the run of the quads, of the four
+; pixels of each one painted with the four bytes of one write of 32 bits of
+; it, of the quad of the address aligned of the them, and the pixels of the
+; tail of the run, flushed one by one.
+;
+; The position of the texel of the flat of the span is the of the 10 bits
+; low of the rotation of the position of the plane, so the of the 6 bits of
+; the column of the flat, of the bits 10 to 15 of the position, over the 6
+; bits of its row, of the bits 26 to 31 of it: the column is put in the low
+; 6 bits of them of the register of the index, with the SHR instruction of
+; the shift of the 10 of them, and the row is brought over the column of
+; them with the SHLD instruction of the 6 of them, of the 64 bits of the
+; pair of the register of the index with the register of the position, as
+; the spans of the file; the 2 bits of the rotation of them, over the 12
+; bits of the index, are cleaned with the AND instruction of the them.
+;
+; The mapping of the first pixel of the plane of a span is the of the span
+; jumped the step once if the plane skips one of the columns of the group of
+; the its column, and twice more if it skips two of them, of the sum of the
+; two, the number of the columns skipped; the step is kept multiplied by
+; four of the register of it, and the end of the run of the pixels of the
+; plane, of the byte after the last of the them, over the slot of the data
+; of the renderer, so the loops of them compare the byte of the video with
+; the end of the run of them, without the count of the pixels of them.
+;
+; The renderer uses no stack of the machine of the 386 and of the 486: the
+; state of the loops of the rows of the video, of the plane of them, of the
+; head of the lists of the rows, of the span of them and of the end of the
+; run of the plane of the span, is kept over the slots of the data of the
+; file, as the slots of the dest and of the frac of the spans of it, of the
+; 4 bytes of each one, and of the reads and of the writes of the them only
+; of the span of them and of the row of them, so not of the loops of the
+; pixels of them. The registers of the them of the C, of the EBX, ESI, EDI
+; and EBP, are kept over the slots of the save of them, of the same way, so
+; the writes of the memory of the video are the only writes of the memory of
+; the loops of the pixels of the renderer.
+;
+; eax   the map of the light of the span
+; ebx   the index of the texel of / the color of the pixel of the run
+; ecx   the step of the position of the plane multiplied by four
+; edx   the end of the run of the plane of the span of / the index of the
+;       texel of / the color of the pixel of the run of / the 4 bytes of the
+;       colors of the quad of them of the write of them
+; esi   the flat of the span
+; edi   the byte of the plane of the video
+; ebp   the position of the plane
+; ===========================================================================
+
+; the fields of a span of the pool, of the planerowspan_t of r_plane.c
+%define RSPAN_NEXT      0
+%define RSPAN_X1        2
+%define RSPAN_X2        4
+%define RSPAN_FRAC      8
+%define RSPAN_STEP      12
+%define RSPAN_SOURCE    16
+%define RSPAN_COLORMAP  20
+
+; the fields of a span of the pool, of the planerowspan_t of r_plane.c
+%define RSPAN_NEXT      0
+%define RSPAN_X1        2
+%define RSPAN_X2        4
+%define RSPAN_FRAC      8
+%define RSPAN_STEP      12
+%define RSPAN_SOURCE    16
+%define RSPAN_COLORMAP  20
+
+CODE_SYM_DEF R_DrawPlaneRowsPlanar
+  mov   [rrowsebx],ebx
+  mov   [rrowsesi],esi
+  mov   [rrowsedi],edi
+  mov   [rrowsebp],ebp
+
+  xor   eax,eax
+
+; the plane of the video of the pixels of the columns of the group of four
+; of the column of the number of the plane, with the mask of it written with
+; the OUT instruction, kept for all the writes of the pixels of the plane
+.planenext:
+  mov   [rrowsplane],eax
+  mov   ecx,eax
+  mov   al,1
+  shl   al,cl
+  mov   dx,SC_INDEX+1
+  out   dx,al
+
+  mov   ecx,[_destview]
+  mov   [rrowsrow],ecx
+  mov   dword [rrowshead],_planerowhead
+  mov   ecx,[_viewheight]
+  mov   [rrowsrows],ecx
+
+; the rows of the video of the spans of the plane
+.rowloop:
+  mov   esi,[rrowshead]
+  movzx eax,word [esi]
+  add   esi,2
+  mov   [rrowshead],esi
+  cmp   eax,0FFFFH
+  je    .rownext
+  lea   eax,[_planerowspans+eax*8]
+  mov   [rrowsspan],eax
+
+; the spans of the row, of the list of them kept by the sweep of the planes
+.spanloop:
+  mov   esi,[rrowsspan]
+  movzx ebx,word [esi+RSPAN_X1]
+  movzx eax,word [esi+RSPAN_X2]
+  mov   ecx,[rrowsplane]
+  mov   edx,ebx
+  and   edx,3
+  sub   ecx,edx
+  and   ecx,3
+  add   ebx,ecx
+  cmp   ebx,eax
+  ja    .spannext
+  mov   edx,[esi+RSPAN_STEP]
+  imul  ecx,edx
+  mov   ebp,[esi+RSPAN_FRAC]
+  add   ebp,ecx
+  mov   ecx,edx
+  shl   ecx,2
+  sub   eax,ebx
+  shr   eax,2
+  inc   eax
+  shr   ebx,2
+  add   ebx,[rrowsrow]
+  mov   edi,ebx
+  add   ebx,eax
+  mov   [rrowsend],ebx
+  mov   edx,ebx
+  mov   eax,[esi+RSPAN_COLORMAP]
+  mov   esi,[esi+RSPAN_SOURCE]
+
+; the bytes of the run that are before of the address aligned of the quad,
+; flushed one by one, of the run ended before of the align of them with the
+; compare of the byte of the video with the end of the run of them
+  test  edi,3
+  jz    .quadcheck
+.headloop:
+  cmp   edi,edx
+  jae   .spannext
+  mov   ebx,ebp
+  shr   ebx,10
+  shld  ebx,ebp,6
+  and   ebx,0FFFH
+  add   ebp,ecx
+  movzx ebx,byte [esi+ebx]
+  mov   bl,[eax+ebx]
+  mov   [edi],bl
+  inc   edi
+  test  edi,3
+  jnz   .headloop
+
+; the run of the pixels of the plane, painted four of them with the four
+; bytes of one write of 32 bits of the quad, of the quad aligned of the
+; address, of the 4 planes of the video in the bank of the them: the color
+; of the pixel of the column less of the quad is the byte less of the word
+; of the write, of the machine of the bytes less first, so the colors of
+; them are put in the register of the write of the one in the other, with
+; the bytes of the them of the low to the high of the register. The loop of
+; the quad of them is walked while the 4 bytes of the quad of them fit of
+; the run of them, of the compare of the byte after the last of the quad of
+; them with the end of the run of them
+.quadcheck:
+  mov   ebx,edx
+  sub   ebx,edi
+  cmp   ebx,4
+  jb    .tailloop
+.quadloop:
+  mov   edx,ebp
+  shr   edx,10
+  shld  edx,ebp,6
+  and   edx,0FFFH
+  add   ebp,ecx
+  movzx edx,byte [esi+edx]
+  mov   dl,[eax+edx]
+
+  mov   ebx,ebp
+  shr   ebx,10
+  shld  ebx,ebp,6
+  and   ebx,0FFFH
+  add   ebp,ecx
+  movzx ebx,byte [esi+ebx]
+  movzx ebx,byte [eax+ebx]
+  shl   ebx,8
+  or    edx,ebx
+
+  mov   ebx,ebp
+  shr   ebx,10
+  shld  ebx,ebp,6
+  and   ebx,0FFFH
+  add   ebp,ecx
+  movzx ebx,byte [esi+ebx]
+  movzx ebx,byte [eax+ebx]
+  shl   ebx,16
+  or    edx,ebx
+
+  mov   ebx,ebp
+  shr   ebx,10
+  shld  ebx,ebp,6
+  and   ebx,0FFFH
+  add   ebp,ecx
+  movzx ebx,byte [esi+ebx]
+  movzx ebx,byte [eax+ebx]
+  shl   ebx,24
+  or    edx,ebx
+
+  mov   [edi],edx
+  add   edi,4
+  lea   ebx,[edi+4]
+  cmp   ebx,[rrowsend]
+  jbe   .quadloop
+  mov   edx,[rrowsend]
+
+; the last pixels of the span, of the tail of the run, flushed one by one
+.tailloop:
+  cmp   edi,edx
+  jae   .spannext
+  mov   ebx,ebp
+  shr   ebx,10
+  shld  ebx,ebp,6
+  and   ebx,0FFFH
+  add   ebp,ecx
+  movzx ebx,byte [esi+ebx]
+  mov   bl,[eax+ebx]
+  mov   [edi],bl
+  inc   edi
+  jmp   .tailloop
+
+.spannext:
+  mov   esi,[rrowsspan]
+  movzx eax,word [esi+RSPAN_NEXT]
+  cmp   eax,0FFFFH
+  je    .rownext
+  lea   eax,[_planerowspans+eax*8]
+  mov   [rrowsspan],eax
+  jmp   .spanloop
+
+.rownext:
+  mov   eax,[rrowsrow]
+  add   eax,PLANEWIDTH
+  mov   [rrowsrow],eax
+  dec   dword [rrowsrows]
+  jnz   .rowloop
+
+  mov   eax,[rrowsplane]
+  inc   eax
+  cmp   eax,4
+  jb    .planenext
+
+  mov   ebx,[rrowsebx]
+  mov   esi,[rrowsesi]
+  mov   edi,[rrowsedi]
+  mov   ebp,[rrowsebp]
+  ret
+; R_DrawPlaneRowsPlanar ends
+; R_DrawPlaneRowsPlanar ends
 
 ;============================================================================
 ; unwound horizontal texture mapping code
