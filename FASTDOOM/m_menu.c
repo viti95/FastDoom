@@ -1288,7 +1288,31 @@ void M_DrawOptions(void)
     defined(MODE_T8050) || defined(MODE_T8043) || defined(MODE_T8025) || defined(MODE_MDA) || defined(MODE_VT100) || \
     defined(MODE_T4025) || defined(MODE_T4050) || defined(MODE_COLOR_MDA)
 static char *const renderdetailnames[] = { "FULL", "FLAT", "FLATTER" };
-static char *const wallrendernames[] = { "FULL", "FLAT", "FLATTER", "FLAT ROWS", "FLATTER ROWS" };
+/* the sprites of the option of the quad of them of taking of, the one of the
+   renderers of the columns kept of the modes planar of them of the walls of the
+   one of the normal of of the one of the next of named of, the visplanes of the
+   sprites of the player of of none taking of */
+static char *const spriterendernames[] = { "FULL", "FULL QUAD", "FLAT", "FLATTER" };
+
+/* the renderers of the columns kept of the modes planar of the four of a group of
+   the planes of the one byte of a row of the view of them being, of the option of
+   the quad of them of named of, so of the option of the quad of the modes of them
+   of only of asked for of */
+/* the visplanes of the modes planar of them of painted row by row, one plane
+   of the video at a time, with the OUT instruction of the mask of the video
+   written once per row and plane of it, so of the option of the rows of them
+   of only of asked for of */
+#if defined(MODE_X) || defined(MODE_Y) || defined(MODE_Y_HALF)
+#define MAXWALLRENDER (NUM_WALLRENDER - 1)
+#define MAXSPRITERENDER (NUM_SPRITERENDER - 1)
+#define MAXVISPLANERENDER (NUM_VISPLANESRENDER - 1)
+#else
+#define MAXWALLRENDER WALL_FLATTER_ROWS
+#define MAXSPRITERENDER SPRITE_FLATTER
+#define MAXVISPLANERENDER VISPLANES_FLATTER
+#endif
+static char *const wallrendernames[] = { "FULL", "FULL QUAD", "FLAT", "FLAT ROWS", "FLATTER", "FLATTER ROWS" };
+static char *const visplanerendernames[] = { "FULL", "FULL ROWS", "FLAT", "FLATTER" };
 static char *const skynames[] = { "FULL", "FLAT", "FLAT ROWS" };
 static char *const detaillevelnames[] = { "HIGH", "LOW", "POTATO" };
 static char *const invisiblenames[] = { "FUZZY", "FLAT", "FLAT SATURN", "SATURN", "TRANSLUCENT" };
@@ -1313,9 +1337,9 @@ void M_DrawDisplayItem(int item, int position)
     case gamma: label = "GAMMA LEVEL:"; value = gammamsg; break;
     case vsync: label = "VSYNC:"; value = waitVsync ? "ON" : "OFF"; break;
     case detail: label = "DETAIL LEVEL:"; value = detaillevelnames[detailLevel]; break;
-    case visplanes: label = "VISPLANE RENDERING:"; value = renderdetailnames[visplaneRender]; break;
+    case visplanes: label = "VISPLANE RENDERING:"; value = visplanerendernames[visplaneRender]; break;
     case columns: label = "WALL RENDERING:"; value = wallrendernames[wallRender]; break;
-    case sprites: label = "SPRITE RENDERING:"; value = renderdetailnames[spriteRender]; break;
+    case sprites: label = "SPRITE RENDERING:"; value = spriterendernames[spriteRender]; break;
     case psprite: label = "PLAYER RENDERING:"; value = renderdetailnames[pspriteRender]; break;
     case sky: label = "SKY RENDERING:"; value = skynames[skyRender]; break;
     case invisible: label = "INVISIBLE RENDERING:"; value = invisiblenames[invisibleRender]; break;
@@ -1364,9 +1388,9 @@ void M_DrawDisplayItem(int item, int position)
         case gamma: label = "GAMMA LEVEL:"; value = gammamsg; break;
         case vsync: label = "VSYNC:"; value = waitVsync ? "ON" : "OFF"; break;
         case detail: label = "DETAIL LEVEL:"; value = detaillevelnames[detailLevel]; break;
-        case visplanes: label = "VISPLANE RENDERING:"; value = renderdetailnames[visplaneRender]; break;
+        case visplanes: label = "VISPLANE RENDERING:"; value = visplanerendernames[visplaneRender]; break;
         case columns: label = "WALL RENDERING:"; value = wallrendernames[wallRender]; break;
-        case sprites: label = "SPRITE RENDERING:"; value = renderdetailnames[spriteRender]; break;
+        case sprites: label = "SPRITE RENDERING:"; value = spriterendernames[spriteRender]; break;
         case psprite: label = "PLAYER RENDERING:"; value = renderdetailnames[pspriteRender]; break;
         case sky: label = "SKY RENDERING:"; value = skynames[skyRender]; break;
         case invisible: label = "INVISIBLE RENDERING:"; value = invisiblenames[invisibleRender]; break;
@@ -1556,19 +1580,19 @@ void M_ChangeDetail(int choice)
 
 void M_ChangeVisplaneDetail(int choice)
 {
-    M_ChangeStep(choice, &visplaneRender, VISPLANES_NORMAL, NUM_VISPLANESRENDER - 1);
+    M_ChangeStep(choice, &visplaneRender, VISPLANES_NORMAL, MAXVISPLANERENDER);
     R_SetViewSize(screenblocks, detailLevel);
 }
 
 void M_ChangeWallDetail(int choice)
 {
-    M_ChangeStep(choice, &wallRender, WALL_NORMAL, NUM_WALLRENDER - 1);
+    M_ChangeStep(choice, &wallRender, WALL_NORMAL, MAXWALLRENDER);
     R_SetViewSize(screenblocks, detailLevel);
 }
 
 void M_ChangeSpriteDetail(int choice)
 {
-    M_ChangeStep(choice, &spriteRender, SPRITE_NORMAL, NUM_SPRITERENDER - 1);
+    M_ChangeStep(choice, &spriteRender, SPRITE_NORMAL, MAXSPRITERENDER);
     R_SetViewSize(screenblocks, detailLevel);
 }
 

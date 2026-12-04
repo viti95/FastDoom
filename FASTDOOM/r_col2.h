@@ -48,10 +48,16 @@
  * The renderer is of the detail of the low, the detail of one pixel of each
  * row of the four columns of r_col4.h being of it of its own, and of the same
  * modes of the four of them: the buffered modes and MODE_VBE2_DIRECT, of the
- * CPUs which have no column renderer tuned for them.  The scaled views, the
- * planar modes, the text modes and the modes of CGA of sixteen colours, of CVB
- * and of 512 columns are not, for two of their columns are not four bytes of a
- * row.
+ * CPUs which have no column renderer tuned for them, and the planar modes of
+ * VGA, of the two planes of the one byte of a row of them the column of the view
+ * of the even of taking, so the two columns of a group of the four planes of the
+ * one byte of them, which the renderer of the file of C of the byte of the video
+ * of one at a time of written, the mask of the planes of the sequencer of the
+ * planes of the pixels of the view of written of named, the four planes of them
+ * all of of naming of the pixels of the view of one color of the two of them
+ * taking being.  The scaled views, the text modes and the modes of CGA of sixteen
+ * colours, of CVB and of 512 columns are not, for two of their columns are not
+ * four pixels of the video of one write of them of written.
  *
  * The columns kept point into the WAD cache, which the seg loops purge when
  * they take a lump, so every such loop hands the columns kept to the view
@@ -75,6 +81,13 @@
  * loops of the four columns are of col4.asm, so the loop of a CPU of the file
  * of asm of them is chosen by r_main.c of its own switch of the CPU, as it
  * chooses the renderer of the four of them and the renderers of a mode.
+ *
+ * Of the modes planar the loop of the rows of the middle is of the file of C of
+ * them, of the two of the details of the four of the rows of one loop of them
+ * being, of the byte of the video of one at a time of written being, so of the
+ * two of the details of the one of the pointers of them, the loop of the rows of
+ * the middle and the loop of the rows of the middle of the columns of more than
+ * one light table being, the same of them of pointing of the file of C of them.
  */
 
 /* The modes of the renderer, of the reason of the paragraph above: of the
@@ -82,13 +95,28 @@
    it the switch of r_main.c which chooses the column function of the detail of
    the low.  The two of the headers of the renderers of the file guard of the
    same shape, for the two of the renderers of them are of the one file. */
-#if (defined(USE_BACKBUFFER) || defined(MODE_VBE2_DIRECT)) \
+/* of the two modes planar of the detail of the low of the view, of the four
+   planes of the one byte of the video of them the two of the column of the view
+   of the number of the even of a group of taking being, the renderer of the file
+   of C of the byte of the video of one at a time of written, the mask of the
+   planes of the sequencer of the planes of the pixels of the view of written of
+   named, the four planes of them all of of naming of the pixels of the view of
+   one color of the two of them taking being */
+#if defined(MODE_X) || defined(MODE_Y) || defined(MODE_Y_HALF)
+#define USE_COLUMNSPLANAR
+#endif
+
+#if (defined(USE_BACKBUFFER) || defined(MODE_VBE2_DIRECT) || defined(USE_COLUMNSPLANAR)) \
     && !defined(MODE_CGA16) && !defined(MODE_CVB) && !defined(MODE_CGA512)
 #define USE_COLUMNS2
 
 /* The columns kept of the renderer of the frame handed over to the view, of the
    two of the renderers of the one function of them being. */
 void R_FlushColumn(void);
+
+/* The columns kept of the frame before dropped, of the renderer of the columns
+   kept of none of the renderers of the frame of asked for being. */
+void R_ResetColumns(void);
 
 /* The middle rows of a group of two columns of one light table and of one
    step: the group of the columns kept in col2slots, of the x of them in
@@ -103,8 +131,11 @@ void R_DrawColumns2MidSSE2(void);
 void R_DrawColumns2MidAll(void);
 void R_DrawColumns2MidAllMMX(void);
 void R_DrawColumns2MidAllSSE2(void);
+
+#if !defined(USE_COLUMNSPLANAR)
 extern void (*col2midfunc)(void);
 extern void (*col2midallfunc)(void);
+#endif
 
 /* The middle rows of the same two columns kept, of a group which is not of one
    light table, of one step, or of sources of one stride, so of every column of
@@ -129,11 +160,13 @@ void (*R_SetupColumn2(void (*fallback)(void)))(void);
 
 #define R_CHOOSE_COLUMNS2(fallback) R_SetupColumn2(fallback)
 #define R_FLUSH_COLUMNS2() do { if (colp) R_FlushColumn(); } while (0)
+#define R_RESET_COLUMNS2() R_ResetColumns()
 
 #else
 
 #define R_CHOOSE_COLUMNS2(fallback) (fallback)
 #define R_FLUSH_COLUMNS2() ((void)0)
+#define R_RESET_COLUMNS2() ((void)0)
 
 #endif
 

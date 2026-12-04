@@ -1178,6 +1178,350 @@ void R_DrawPlanesFlatterPotatoBackbuffer(void)
 
 #endif
 
+/*
+ * Row by row rendering of the textured visplanes of the planar modes
+ * (VISPLANES_NORMAL_ROWS).
+ *
+ * The renderers of the spans of the planar modes (R_DrawSpan, of the files
+ * planar*.asm) paint the pixels of one plane of the video at a time, and
+ * write the map mask register of the plane with the OUT instruction once
+ * per span; the OUT instruction is slow of the cards of the bus of ISA, so
+ * the sweep of the visplanes keeps the spans of the rows of the frame, and
+ * the renderer of the rows paints them all with the mask of the plane
+ * written once per plane of the video, so once for the frame.
+ *
+ * The pixels of the same plane of the video are the ones of the columns 4
+ * apart, of the bytes one after the other of the row of the plane of the
+ * video, of 80 bytes, so the run of them of a span is painted with words of
+ * 32 bits, of the address aligned of the quad, with the bytes of the run
+ * before and after of the aligned quad flushed one by one.
+ */
+
+#if defined(MODE_X) || defined(MODE_Y) || defined(MODE_Y_HALF)
+
+#ifndef SC_INDEX
+#define SC_INDEX 0x3C4
+#endif
+
+/* R_PLANEROWS_CORE_BEGIN */
+
+/* One span of a row of the frame: the segment of the row of the plane of
+   the visplane between the columns x1 and x2, with the mapping of the
+   plane of the column x1, as R_MapPlane works it out.
+   The renderer of the rows of the ASM, of planar2.asm, reads the fields of
+   the span with the offsets of the them. */
+typedef struct
+{
+    /* the offset of the next span of the row of the video of the units of
+       the 8 bytes of the pool, 0 of the last one */
+    short next;
+
+    /* the columns of the span, as ds_x1 and ds_x2 of the spans */
+    short x1;
+    short x2;
+
+    /* the mapping of the plane of the column x1, as ds_frac and ds_step */
+    unsigned int frac;
+    fixed_t step;
+
+    /* the flat and the colormap of the span */
+    byte *source;
+    lighttable_t *colormap;
+} planerowspan_t;
+
+/* The spans of the rows that a frame of the visplanes can hold: when they
+   are not enough, the frame is rendered with the renderer of the spans of
+   the mode. The span is of 24 bytes, a multiple of the 8 bytes of the units
+   of the links of them, and the links of the lists of the rows are the
+   indexes of the pool of the units of 8 of them, 0 of the first span of the
+   pool and -1 of the end of a list. */
+#define PLANEROWSPANS 2048
+#define PLANEROWSHIFT 3
+
+/* not of the file: the renderer of the rows of the ASM, of planar2.asm,
+   reads them */
+planerowspan_t planerowspans[PLANEROWSPANS];
+
+/* the link of the first span of each row of the video, -1 of the rows
+   without spans */
+short planerowhead[SCREENHEIGHT];
+static short planerowtail[SCREENHEIGHT];
+
+static int planerowcount;
+static int planerowoverflow;
+
+/* the renderer of the visplanes with the spans of the segments, of the
+   detail of the game, used when the spans of the rows overflow */
+static void (*planerowfallback)(void);
+
+/* The position of the texel of the flat of the position of the plane: the
+   renderers of the spans of the planar modes leave the 6 bits of the
+   column of the flat over the 6 bits of its row, of the 16 low bits of
+   the position of the plane. */
+#define PLANEROWTEXEL(f) \
+    (int)((((f) >> 10) & 0x3f) << 6 | (((f) >> 26) & 0x3f))
+
+/* the end of the lists of the rows of the video */
+#define PLANEROWEND ((short)-1)
+
+/* the link of the span of the pool of the index of it, of the units of the
+   8 bytes of the pool, of the size of the span a multiple of them */
+#define PLANEROWSPANLINK(i) \
+    (short)((i) * (sizeof(planerowspan_t) >> PLANEROWSHIFT))
+
+/* the span of the pool of the link of a list of the rows */
+#define PLANEROWSPAN(link) \
+    ((planerowspan_t *)((byte *)planerowspans \
+                        + ((unsigned int)(link) << PLANEROWSHIFT)))
+
+/* the offsets and the size of the span of the renderer of the rows of the
+   ASM, of planar2.asm, of the same way of the colscreenswidthaligned of
+   r_col.c */
+typedef char planerowspancheck[(sizeof(planerowspan_t) == 24
+       && sizeof(short) == 2 && sizeof(unsigned int) == 4
+       && sizeof(fixed_t) == 4 && sizeof(byte *) == 4
+       && sizeof(lighttable_t *) == 4
+       && (sizeof(short) * 3 + sizeof(unsigned int) * 1 + sizeof(fixed_t) * 1
+           + sizeof(byte *) + sizeof(lighttable_t *)) == 22) ? 1 : -1];
+
+/* Add to the list of the row y the span of the plane of the visplane from
+   the column x1 to the column x2, with the mapping of the plane that
+   R_MapPlane leaves in the globals of the spans. */
+static void R_AddPlaneRow(int y, int x1, int x2, byte *plsource)
+{
+    angle_t angle;
+    fixed_t distance;
+    fixed_t length;
+    fixed_t step;
+    unsigned int frac;
+    unsigned int index;
+    lighttable_t *colormap;
+    planerowspan_t *span;
+    short link;
+
+    BOUNDS_CHECK(x1, y);
+
+    if (planeheight != cachedheight[y])
+    {
+        cachedheight[y] = planeheight;
+        distance = cacheddistance[y] = FixedMulEDX(planeheight, yslope[y]);
+
+        /*
+         * Calculate the starting fraction based on x1, this is
+         * based on working out:
+         *
+         * (xtoviewangle[x1] == 0) ? (distance / (x2 - x1)) :
+         * abs(sin(angle)) * distance
+         *
+         * Assume the division is exact, and the fraction has a
+         * 16.16 format.
+         *
+         * (xtoviewangle[x1] == 0) ? ((0x10000) / (x2 - x1)) :
+         * abs(FINE_SIN(angle)) * scale
+         *
+         * Store both the integer and fractional parts in one word,
+         * as the renderers of the spans of the planar modes read the
+         * 6 bits of the column of the flat over the 6 bits of its
+         * row, of the 16 low bits of the position.
+         */
+        step = FixedMulHStep(distance, basexscale);
+        step |= FixedMulLStep(distance, baseyscale);
+        cachedstep[y] = step;
+    }
+    else
+    {
+        distance = cacheddistance[y];
+        step = cachedstep[y];
+    }
+
+    angle = (viewangle + xtoviewangle[x1]) >> ANGLETOFINESHIFT;
+    length = FixedMul(distance, distscale[x1]);
+
+    /*
+     * Calculate the starting fraction based on x1, this is
+     * based on working out:
+     *
+     * (viewx + length * cos(angle)) & 0x3ffff) |
+     * ((viewyneg - length * sin(angle)) >> 16) & 0xffff
+     *
+     * As above, store both the integer and fractional parts in one
+     * word, as the renderers of the spans of the planar modes read
+     * them of the 16 low bits of the position.
+     */
+    frac = (((viewx + FixedMul(finecosine[angle], length)) << 10) & 0xFFFF0000) | (((viewyneg - FixedMul(finesine[angle], length)) >> 6) & 0xFFFF);
+
+    /* taking the colormap of the light of the plane, as R_MapPlane does */
+    if (fixedcolormap)
+        colormap = fixedcolormap;
+    else
+    {
+        if (distance >= (MAXLIGHTZ << LIGHTZSHIFT))
+            index = MAXLIGHTZ - 1;
+        else
+            index = distance >> LIGHTZSHIFT;
+
+        colormap = planezlight[index];
+    }
+
+    if (planerowcount >= PLANEROWSPANS)
+    {
+        planerowoverflow = 1;
+        return;
+    }
+
+    span = &planerowspans[planerowcount];
+    link = PLANEROWSPANLINK(planerowcount);
+
+    span->next = PLANEROWEND;
+    span->x1 = (short)x1;
+    span->x2 = (short)x2;
+    span->frac = frac;
+    span->step = step;
+    span->source = plsource;
+    span->colormap = colormap;
+
+    if (planerowhead[y] == PLANEROWEND)
+        planerowhead[y] = link;
+    else
+        PLANEROWSPAN(planerowtail[y])->next = link;
+
+    planerowtail[y] = link;
+
+    planerowcount++;
+}
+
+void R_DrawPlaneRowsPlanar(void);
+
+/* R_PLANEROWS_CORE_END */
+
+/* Sweep the visplanes keeping the spans of their rows, and paint them with
+   the renderer of the rows, of the planar modes. */
+void R_DrawPlanesRows(void)
+{
+    visplane_t *pl;
+
+    byte *source;
+
+    int light;
+    int x;
+    int stop;
+    int end;
+
+    pixelcoord_t t1;
+    pixelcoord_t b1;
+    pixelcoord_t t2;
+    pixelcoord_t b2;
+
+    planerowcount = 0;
+    planerowoverflow = 0;
+
+    SetWords(planerowhead, -1, SCREENHEIGHT);
+
+    for (pl = visplanes; pl < lastvisplane; pl++)
+    {
+        if (!pl->modified || pl->minx > pl->maxx)
+            continue;
+
+        /* the sky of the plane, of the renderer of the sky of the mode */
+        if (pl->picnum == skyflatnum)
+        {
+            drawSky(pl);
+            continue;
+        }
+
+        source = R_GetFlat(flattranslation[pl->picnum]);
+        planeheight = abs(pl->height - viewz);
+        light = (pl->lightlevel >> LIGHTSEGSHIFT) + extralight;
+
+        if (light > LIGHTLEVELS - 1)
+            planezlight = zlight[LIGHTLEVELS - 1];
+        else if (light < 0)
+            planezlight = zlight[0];
+        else
+            planezlight = zlight[light];
+
+        pl->top[pl->maxx + 1] = PIXELCOORD_MAX;
+        pl->top[pl->minx - 1] = PIXELCOORD_MAX;
+
+        /*
+         * If a seg has a) a gradient on the SILENT, bottom
+         * side, and b) a non-FLAT on the SILENT top side,
+         * then my floor's Y will equal the top of the seg.
+         * This in turn will cause the top of the plane to be
+         * set one unit higher than the bottom of a wall.
+         *
+         * Here we check for #a, #b in the else (top) loop
+         * iter. If it is a+b, the check for gradients will
+         * kick in. We can skip checking for gradients in
+         * the pass in the next column; it traverses the list
+         * and does drawing of heights which are already (on)
+         * the adjacent column (as it is on x+1, which is the
+         * next column to be drawn) - cph
+         */
+        stop = pl->maxx + 1;
+
+        for (x = pl->minx; x <= stop; x++)
+        {
+            t1 = pl->top[x-1];
+            b1 = pl->bottom[x-1];
+            t2 = pl->top[x];
+            b2 = pl->bottom[x];
+
+            end = x - 1;
+
+            while (t1 < t2 && t1 <= b1)
+            {
+                if (t1 != PIXELCOORD_MAX)
+                    R_AddPlaneRow(t1, spanstart[t1], end, source);
+
+                t1++;
+            }
+
+            while (b1 > b2 && b1 >= t1)
+            {
+                if (b1 != PIXELCOORD_MAX)
+                    R_AddPlaneRow(b1, spanstart[b1], end, source);
+
+                b1--;
+            }
+
+            while (t2 < t1 && t2 <= b2)
+            {
+                spanstart[t2] = x;
+                t2++;
+            }
+
+            while (b2 > b1 && b2 >= t2)
+            {
+                spanstart[b2] = x;
+                b2--;
+            }
+        }
+    }
+
+    /* the frame had more spans of the rows that the pool can hold: render
+       it with the renderer of the spans of the mode */
+    if (planerowoverflow)
+    {
+        outp(SC_INDEX + 1, 0x0f);
+        planerowfallback();
+        return;
+    }
+
+    R_DrawPlaneRowsPlanar();
+
+    outp(SC_INDEX + 1, 0x0f);
+}
+
+/* The row by row rendering of the visplanes needs the renderer of the
+   spans of the mode for the frames that overflow the pool of the spans. */
+void R_SetupPlanarRows(void (*fallback)(void))
+{
+    planerowfallback = fallback;
+}
+
+#endif /* the planar modes of the video */
+
 #if defined(MODE_VBE2_DIRECT)
 void R_DrawPlanesFlatterVBE2(void)
 {

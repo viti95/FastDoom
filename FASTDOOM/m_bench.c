@@ -105,6 +105,8 @@ void M_ChangeValueFile(unsigned int position, char *token)
     case 2:
         if (M_CheckValue(token, "default"))
             visplaneRender = VISPLANES_NORMAL;
+        if (M_CheckValue(token, "normalrows"))
+            visplaneRender = VISPLANES_NORMAL_ROWS;
         if (M_CheckValue(token, "flat"))
             visplaneRender = VISPLANES_FLAT;
         if (M_CheckValue(token, "flatter"))
@@ -124,6 +126,8 @@ void M_ChangeValueFile(unsigned int position, char *token)
             wallRender = WALL_FLAT_ROWS;
         if (M_CheckValue(token, "flatterrows"))
             wallRender = WALL_FLATTER_ROWS;
+        if (M_CheckValue(token, "normalquad"))
+            wallRender = WALL_NORMAL_QUAD;
 
         R_SetViewSize(screenblocks, detailLevel);
         break;
@@ -135,6 +139,8 @@ void M_ChangeValueFile(unsigned int position, char *token)
             spriteRender = SPRITE_FLAT;
         if (M_CheckValue(token, "flatter"))
             spriteRender = SPRITE_FLATTER;
+        if (M_CheckValue(token, "normalquad"))
+            spriteRender = SPRITE_NORMAL_QUAD;
 
         R_SetViewSize(screenblocks, detailLevel);
         break;

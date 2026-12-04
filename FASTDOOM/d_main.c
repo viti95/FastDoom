@@ -1603,14 +1603,17 @@ void D_DoomMain(void)
         screenblocks = forceScreenSize;
     }
 
+    M_CheckParmOptionalValue("-spanRows", &visplaneRender, VISPLANES_NORMAL_ROWS);
     M_CheckParmOptionalValue("-flatSpan", &visplaneRender, VISPLANES_FLAT);
     M_CheckParmOptionalValue("-flatterSpan", &visplaneRender, VISPLANES_FLATTER);
     M_CheckParmOptionalValue("-flatWall", &wallRender, WALL_FLAT);
     M_CheckParmOptionalValue("-flatterWall", &wallRender, WALL_FLATTER);
     M_CheckParmOptionalValue("-flatWallRows", &wallRender, WALL_FLAT_ROWS);
     M_CheckParmOptionalValue("-flatterWallRows", &wallRender, WALL_FLATTER_ROWS);
+    M_CheckParmOptionalValue("-quadWall", &wallRender, WALL_NORMAL_QUAD);
     M_CheckParmOptionalValue("-flatSprite", &spriteRender, SPRITE_FLAT);
     M_CheckParmOptionalValue("-flatterSprites", &spriteRender, SPRITE_FLATTER);
+    M_CheckParmOptionalValue("-quadSprite", &spriteRender, SPRITE_NORMAL_QUAD);
     M_CheckParmOptionalValue("-flatPSprite", &pspriteRender, PSPRITE_FLAT);
     M_CheckParmOptionalValue("-flatterPSprites", &pspriteRender, PSPRITE_FLATTER);
     M_CheckParmOptionalValue("-flatSky", &skyRender, SKY_FLAT);

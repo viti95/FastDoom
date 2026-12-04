@@ -23,6 +23,12 @@ BITS 32
 %include "defs.inc"
 
 extern _destview
+extern _viewheight
+
+; the pool of the spans of the rows of the frame, and the head of the list
+; of them of every row of the video, of the renderer of the rows
+extern _planerowspans
+extern _planerowhead
 
 BEGIN_DATA_SECTION
 lutx2:      db 1,3,7,15
@@ -37,6 +43,19 @@ curx:       dd 0
 curpx:      dd 0
 endpx:      dd 0
 loopcount:  dd 0
+
+; the state of the loops of the renderer of the rows, and the registers of
+; the C of it, of the save of them: the renderer of the rows uses no stack
+rrowsrow:   dd 0
+rrowsrows:  dd 0
+rrowsplane: dd 0
+rrowshead:  dd 0
+rrowsspan:  dd 0
+rrowsend:   dd 0
+rrowsebx:   dd 0
+rrowsesi:   dd 0
+rrowsedi:   dd 0
+rrowsebp:   dd 0
 
 BEGIN_CODE_SECTION
 
@@ -564,6 +583,199 @@ CODE_SYM_DEF R_DrawSpanFlatPotato
 	pop		ebx
 	ret
 
+
+; ===========================================================================
+; R_DrawPlaneRowsPlanar
+; the spans of the rows of the frame of the visplanes, of the planar modes,
+; one plane of the video at a time
+;
+; eax   the map of the light of the span
+; ebx   the index of the texel of / the color of the pixel of the run
+; ecx   the step of the position of the plane multiplied by four
+; edx   the end of the run of the plane of the span of / the color of the
+;       quad of the pixels of the run of them
+; esi   the flat of the span
+; edi   the byte of the plane of the video
+; ebp   the position of the plane
+; ===========================================================================
+
+; the fields of a span of the pool, of the planerowspan_t of r_plane.c
+%define RSPAN_NEXT      0
+%define RSPAN_X1        2
+%define RSPAN_X2        4
+%define RSPAN_FRAC      8
+%define RSPAN_STEP      12
+%define RSPAN_SOURCE    16
+%define RSPAN_COLORMAP  20
+
+CODE_SYM_DEF R_DrawPlaneRowsPlanar
+  mov   [rrowsebx],ebx
+  mov   [rrowsesi],esi
+  mov   [rrowsedi],edi
+  mov   [rrowsebp],ebp
+
+  xor   eax,eax
+
+.planenext:
+  mov   [rrowsplane],eax
+  mov   ecx,eax
+  mov   al,1
+  shl   al,cl
+  mov   dx,SC_INDEX+1
+  out   dx,al
+
+  mov   ecx,[_destview]
+  mov   [rrowsrow],ecx
+  mov   dword [rrowshead],_planerowhead
+  mov   ecx,[_viewheight]
+  mov   [rrowsrows],ecx
+
+.rowloop:
+  mov   esi,[rrowshead]
+  movzx eax,word [esi]
+  add   esi,2
+  mov   [rrowshead],esi
+  cmp   eax,0FFFFH
+  je    .rownext
+  lea   eax,[_planerowspans+eax*8]
+  mov   [rrowsspan],eax
+
+.spanloop:
+  mov   esi,[rrowsspan]
+  movzx ebx,word [esi+RSPAN_X1]
+  movzx eax,word [esi+RSPAN_X2]
+  mov   ecx,[rrowsplane]
+  sub   ecx,ebx
+  and   ecx,3
+  add   ebx,ecx
+  cmp   ebx,eax
+  ja    .spannext
+  mov   edx,[esi+RSPAN_STEP]
+  imul  ecx,edx
+  mov   ebp,[esi+RSPAN_FRAC]
+  add   ebp,ecx
+  mov   ecx,edx
+  shl   ecx,2
+  sub   eax,ebx
+  shr   eax,2
+  inc   eax
+  shr   ebx,2
+  add   ebx,[rrowsrow]
+  mov   edi,ebx
+  add   ebx,eax
+  mov   [rrowsend],ebx
+  mov   edx,ebx
+  mov   eax,[esi+RSPAN_COLORMAP]
+  mov   esi,[esi+RSPAN_SOURCE]
+
+  test  edi,3
+  jz    .quadcheck
+.headloop:
+  cmp   edi,edx
+  jae   .spannext
+  mov   ebx,ebp
+  shr   ebx,10
+  shld  ebx,ebp,6
+  and   ebx,0FFFH
+  add   ebp,ecx
+  movzx ebx,byte [esi+ebx]
+  mov   bl,[eax+ebx]
+  mov   [edi],bl
+  inc   edi
+  test  edi,3
+  jnz   .headloop
+
+.quadcheck:
+  lea   ebx,[edi+4]
+  cmp   ebx,edx
+  ja    .tailloop
+.quadloop:
+  mov   edx,ebp
+  shr   edx,10
+  shld  edx,ebp,6
+  and   edx,0FFFH
+  add   ebp,ecx
+  movzx edx,byte [esi+edx]
+  mov   dl,[eax+edx]
+
+  mov   ebx,ebp
+  shr   ebx,10
+  shld  ebx,ebp,6
+  and   ebx,0FFFH
+  add   ebp,ecx
+  movzx ebx,byte [esi+ebx]
+  movzx ebx,byte [eax+ebx]
+  shl   ebx,8
+  or    edx,ebx
+
+  mov   ebx,ebp
+  shr   ebx,10
+  shld  ebx,ebp,6
+  and   ebx,0FFFH
+  add   ebp,ecx
+  movzx ebx,byte [esi+ebx]
+  movzx ebx,byte [eax+ebx]
+  shl   ebx,16
+  or    edx,ebx
+
+  mov   ebx,ebp
+  shr   ebx,10
+  shld  ebx,ebp,6
+  and   ebx,0FFFH
+  add   ebp,ecx
+  movzx ebx,byte [esi+ebx]
+  movzx ebx,byte [eax+ebx]
+  shl   ebx,24
+  or    edx,ebx
+
+  mov   [edi],edx
+  add   edi,4
+  lea   ebx,[edi+4]
+  cmp   ebx,[rrowsend]
+  jbe   .quadloop
+  mov   edx,[rrowsend]
+
+.tailloop:
+  cmp   edi,edx
+  jae   .spannext
+  mov   ebx,ebp
+  shr   ebx,10
+  shld  ebx,ebp,6
+  and   ebx,0FFFH
+  add   ebp,ecx
+  movzx ebx,byte [esi+ebx]
+  mov   bl,[eax+ebx]
+  mov   [edi],bl
+  inc   edi
+  jmp   .tailloop
+
+.spannext:
+  mov   esi,[rrowsspan]
+  movzx eax,word [esi+RSPAN_NEXT]
+  cmp   eax,0FFFFH
+  je    .rownext
+  lea   eax,[_planerowspans+eax*8]
+  mov   [rrowsspan],eax
+  jmp   .spanloop
+
+.rownext:
+  mov   eax,[rrowsrow]
+  add   eax,PLANEWIDTH
+  mov   [rrowsrow],eax
+  dec   dword [rrowsrows]
+  jnz   .rowloop
+
+  mov   eax,[rrowsplane]
+  inc   eax
+  cmp   eax,4
+  jb    .planenext
+
+  mov   ebx,[rrowsebx]
+  mov   esi,[rrowsesi]
+  mov   edi,[rrowsedi]
+  mov   ebp,[rrowsebp]
+  ret
+; R_DrawPlaneRowsPlanar ends
 
 ;============================================================================
 ; unwound horizontal texture mapping code

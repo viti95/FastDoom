@@ -920,13 +920,16 @@ void R_PatchCode(void)
 static void R_SetupT4050Funcs(void)
 {
 
-    switch (WALLRENDER_FUNC(wallRender))
+    switch (wallRender)
     {
     case WALL_NORMAL:
+    case WALL_NORMAL_QUAD:
         colfunc = R_DrawColumnText4050;
         break;
     case WALL_FLAT:
+    case WALL_FLAT_ROWS:
     case WALL_FLATTER:
+    case WALL_FLATTER_ROWS:
         colfunc = R_DrawColumnText4050Flat;
         break;
     }
@@ -934,6 +937,7 @@ static void R_SetupT4050Funcs(void)
     switch (spriteRender)
     {
     case SPRITE_NORMAL:
+    case SPRITE_NORMAL_QUAD:
         spritefunc = basespritefunc = R_DrawColumnText4050;
         break;
     case SPRITE_FLAT:
@@ -955,6 +959,7 @@ static void R_SetupT4050Funcs(void)
 
     switch (visplaneRender)
     {
+    case VISPLANES_NORMAL_ROWS:
     case VISPLANES_NORMAL:
         drawPlanes = R_DrawPlanes;
         mapPlane = R_MapPlane;
@@ -1015,13 +1020,16 @@ static void R_SetupT4050Funcs(void)
 static void R_SetupT4025Funcs(void)
 {
 
-    switch (WALLRENDER_FUNC(wallRender))
+    switch (wallRender)
     {
     case WALL_NORMAL:
+    case WALL_NORMAL_QUAD:
         colfunc = R_DrawColumnText4025;
         break;
     case WALL_FLAT:
+    case WALL_FLAT_ROWS:
     case WALL_FLATTER:
+    case WALL_FLATTER_ROWS:
         colfunc = R_DrawColumnText4025Flat;
         break;
     }
@@ -1029,6 +1037,7 @@ static void R_SetupT4025Funcs(void)
     switch (spriteRender)
     {
     case SPRITE_NORMAL:
+    case SPRITE_NORMAL_QUAD:
         spritefunc = basespritefunc = R_DrawColumnText4025;
         break;
     case SPRITE_FLAT:
@@ -1050,6 +1059,7 @@ static void R_SetupT4025Funcs(void)
 
     switch (visplaneRender)
     {
+    case VISPLANES_NORMAL_ROWS:
     case VISPLANES_NORMAL:
         drawPlanes = R_DrawPlanes;
         mapPlane = R_MapPlane;
@@ -1109,13 +1119,16 @@ static void R_SetupT4025Funcs(void)
 #if defined(MODE_T8025) || defined(MODE_COLOR_MDA)
 static void R_SetupT8025Funcs(void)
 {
-    switch (WALLRENDER_FUNC(wallRender))
+    switch (wallRender)
     {
     case WALL_NORMAL:
+    case WALL_NORMAL_QUAD:
         colfunc = R_DrawColumnText8025;
         break;
     case WALL_FLAT:
+    case WALL_FLAT_ROWS:
     case WALL_FLATTER:
+    case WALL_FLATTER_ROWS:
         colfunc = R_DrawColumnText8025Flat;
         break;
     }
@@ -1123,6 +1136,7 @@ static void R_SetupT8025Funcs(void)
     switch (spriteRender)
     {
     case SPRITE_NORMAL:
+    case SPRITE_NORMAL_QUAD:
         spritefunc = basespritefunc = R_DrawColumnText8025;
         break;
     case SPRITE_FLAT:
@@ -1144,6 +1158,7 @@ static void R_SetupT8025Funcs(void)
 
     switch (visplaneRender)
     {
+    case VISPLANES_NORMAL_ROWS:
     case VISPLANES_NORMAL:
         drawPlanes = R_DrawPlanes;
         mapPlane = R_MapPlane;
@@ -1230,13 +1245,16 @@ static void R_SetupMDAFuncs(void)
 static void R_SetupT8050Funcs(void)
 {
 
-    switch (WALLRENDER_FUNC(wallRender))
+    switch (wallRender)
     {
     case WALL_NORMAL:
+    case WALL_NORMAL_QUAD:
         colfunc = R_DrawColumnText8050;
         break;
     case WALL_FLAT:
+    case WALL_FLAT_ROWS:
     case WALL_FLATTER:
+    case WALL_FLATTER_ROWS:
         colfunc = R_DrawColumnText8050Flat;
         break;
     }
@@ -1244,6 +1262,7 @@ static void R_SetupT8050Funcs(void)
     switch (spriteRender)
     {
     case SPRITE_NORMAL:
+    case SPRITE_NORMAL_QUAD:
         spritefunc = basespritefunc = R_DrawColumnText8050;
         break;
     case SPRITE_FLAT:
@@ -1265,6 +1284,7 @@ static void R_SetupT8050Funcs(void)
 
     switch (visplaneRender)
     {
+    case VISPLANES_NORMAL_ROWS:
     case VISPLANES_NORMAL:
         drawPlanes = R_DrawPlanes;
         mapPlane = R_MapPlane;
@@ -1328,9 +1348,10 @@ static void R_SetupVGAFuncs(void)
     {
     case DETAIL_HIGH:
 
-        switch (WALLRENDER_FUNC(wallRender))
+        switch (wallRender)
         {
         case WALL_NORMAL:
+        case WALL_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:
@@ -1340,15 +1361,32 @@ static void R_SetupVGAFuncs(void)
             case AMD_K5:
             case AMD_K6:
             case RISE_MP6:
-                colfunc = R_DrawColumnFastLEA;
+                /* the renderer of the columns kept of the walls of of asked for
+                   being, the option of the quad of the walls of it of named of: the
+                   four columns of a group of the four planes of the one byte of a row
+                   of the view of them being, of the one write of a byte of the video
+                   of the mask of the planes of the four of them of named of written,
+                   the renderer of one column of the CPU of them of the fallback of.
+
+                   Of the option of the full of the columns kept of none taking, the
+                   renderer of one column of the CPU of them of taken */
+                if (wallRender == WALL_NORMAL_QUAD)
+                    colfunc = R_CHOOSE_COLUMNS4(R_DrawColumnFastLEA);
+                else
+                    colfunc = R_DrawColumnFastLEA;
                 break;
             default:
-                colfunc = R_DrawColumn;
+                if (wallRender == WALL_NORMAL_QUAD)
+                    colfunc = R_CHOOSE_COLUMNS4(R_DrawColumn);
+                else
+                    colfunc = R_DrawColumn;
                 break;
             }
             break;
         case WALL_FLAT:
+        case WALL_FLAT_ROWS:
         case WALL_FLATTER:
+        case WALL_FLATTER_ROWS:
             colfunc = R_DrawColumnFlat;
             break;
         }
@@ -1356,6 +1394,7 @@ static void R_SetupVGAFuncs(void)
         switch (spriteRender)
         {
         case SPRITE_NORMAL:
+        case SPRITE_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:
@@ -1365,10 +1404,32 @@ static void R_SetupVGAFuncs(void)
             case AMD_K5:
             case AMD_K6:
             case RISE_MP6:
-                spritefunc = basespritefunc = R_DrawColumnFastLEA;
+                /* the renderer of the columns kept of the sprite of of asked for
+                   being, the option of the quad of the sprites of it of named of: of
+                   the sprite the columns of the view of the four of them of asked for,
+                   the four planes of the one byte of a row of the view of them being,
+                   of the one write of a byte of the video of the mask of the planes of
+                   the four of them of named of written, the sprite of one texture of
+                   the columns of them of one step of all of taking.
+
+                   Of the sprite of the end at the columns kept handed over to the view
+                   of, of the sprite of the nearer one of the view of the sprite of the
+                   farther one of the view over drawn of, and of the patch of the sprite
+                   of the cache of the WAD of taken being, the patch of the sprite of
+                   the next of the cache of them of moved of of of.
+
+                   Of the option of the full of the columns kept of none taking, the
+                   renderer of one column of the CPU of them of taken */
+                if (spriteRender == SPRITE_NORMAL_QUAD)
+                    spritefunc = basespritefunc = R_CHOOSE_COLUMNS4(R_DrawColumnFastLEA);
+                else
+                    spritefunc = basespritefunc = R_DrawColumnFastLEA;
                 break;
             default:
-                spritefunc = basespritefunc = R_DrawColumn;
+                if (spriteRender == SPRITE_NORMAL_QUAD)
+                    spritefunc = basespritefunc = R_CHOOSE_COLUMNS4(R_DrawColumn);
+                else
+                    spritefunc = basespritefunc = R_DrawColumn;
                 break;
             }
             break;
@@ -1377,6 +1438,13 @@ static void R_SetupVGAFuncs(void)
             spritefunc = basespritefunc = R_DrawColumnFlat;
             break;
         }
+
+        /* the option of the quad of none of the walls of the sprites of of asked
+           for being, the renderer of the columns kept of of the frame of the before
+           of dropped of: of the macro of the columns kept of of the frames of the
+           after of none of the columns of them of drawn of */
+        if (wallRender != WALL_NORMAL_QUAD && spriteRender != SPRITE_NORMAL_QUAD)
+            R_RESET_COLUMNS4();
 
         switch (pspriteRender)
         {
@@ -1430,6 +1498,27 @@ static void R_SetupVGAFuncs(void)
 
         switch (visplaneRender)
         {
+        /* the visplanes of the planar modes painted row by row, one plane
+           of the video at a time, with the mask of the video written once
+           per row and plane of it */
+        case VISPLANES_NORMAL_ROWS:
+            drawPlanes = R_DrawPlanesRows;
+            mapPlane = R_MapPlane;
+            clearPlanes = R_ClearPlanes;
+            switch (selectedCPU)
+            {
+            case INTEL_386SX:
+            case INTEL_386DX:
+            case CYRIX_386DLC:
+            case CYRIX_486:
+                spanfunc = R_DrawSpan386SX;
+                break;
+            default:
+                spanfunc = R_DrawSpan;
+                break;
+            }
+            R_SetupPlanarRows(R_DrawPlanes);
+            break;
         case VISPLANES_NORMAL:
             drawPlanes = R_DrawPlanes;
             mapPlane = R_MapPlane;
@@ -1516,9 +1605,10 @@ static void R_SetupVGAFuncs(void)
         break;
     case DETAIL_LOW:
 
-        switch (WALLRENDER_FUNC(wallRender))
+        switch (wallRender)
         {
         case WALL_NORMAL:
+        case WALL_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:
@@ -1528,15 +1618,33 @@ static void R_SetupVGAFuncs(void)
             case AMD_K5:
             case AMD_K6:
             case RISE_MP6:
-                colfunc = R_DrawColumnLowFastLEA;
+                /* the renderer of the columns kept of the walls of of asked for
+                   being, the option of the quad of the walls of it of named of: the
+                   two columns of a group of the two pairs of the planes of the one
+                   byte of a row of the view of them being, of the one write of a byte
+                   of the video of the mask of the planes of the pixels of the view of
+                   them of named of written, the renderer of one column of the CPU of
+                   them of the fallback of.
+
+                   Of the option of the full of the columns kept of none taking, the
+                   renderer of one column of the CPU of them of taken */
+                if (wallRender == WALL_NORMAL_QUAD)
+                    colfunc = R_CHOOSE_COLUMNS2(R_DrawColumnLowFastLEA);
+                else
+                    colfunc = R_DrawColumnLowFastLEA;
                 break;
             default:
-                colfunc = R_DrawColumnLow;
+                if (wallRender == WALL_NORMAL_QUAD)
+                    colfunc = R_CHOOSE_COLUMNS2(R_DrawColumnLow);
+                else
+                    colfunc = R_DrawColumnLow;
                 break;
             }
             break;
         case WALL_FLAT:
+        case WALL_FLAT_ROWS:
         case WALL_FLATTER:
+        case WALL_FLATTER_ROWS:
             colfunc = R_DrawColumnFlatLow;
             break;
         }
@@ -1544,6 +1652,7 @@ static void R_SetupVGAFuncs(void)
         switch (spriteRender)
         {
         case SPRITE_NORMAL:
+        case SPRITE_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:
@@ -1553,10 +1662,33 @@ static void R_SetupVGAFuncs(void)
             case AMD_K5:
             case AMD_K6:
             case RISE_MP6:
-                spritefunc = basespritefunc = R_DrawColumnLowFastLEA;
+                /* the renderer of the columns kept of the sprite of of asked for
+                   being, the option of the quad of the sprites of it of named of: of
+                   the sprite the columns of the view of the two of them of asked for,
+                   the four planes of the one byte of a row of the view of them of the
+                   two of the planes of one column of taking, of the one write of a byte
+                   of the video of the mask of the planes of them all of named of
+                   written, the sprite of one texture of the columns of them of one step
+                   of all of taking.
+
+                   Of the sprite of the end at the columns kept handed over to the view
+                   of, of the sprite of the nearer one of the view of the sprite of the
+                   farther one of the view over drawn of, and of the patch of the sprite
+                   of the cache of the WAD of taken being, the patch of the sprite of
+                   the next of the cache of them of moved of of of.
+
+                   Of the option of the full of the columns kept of none taking, the
+                   renderer of one column of the CPU of them of taken */
+                if (spriteRender == SPRITE_NORMAL_QUAD)
+                    spritefunc = basespritefunc = R_CHOOSE_COLUMNS2(R_DrawColumnLowFastLEA);
+                else
+                    spritefunc = basespritefunc = R_DrawColumnLowFastLEA;
                 break;
             default:
-                spritefunc = basespritefunc = R_DrawColumnLow;
+                if (spriteRender == SPRITE_NORMAL_QUAD)
+                    spritefunc = basespritefunc = R_CHOOSE_COLUMNS2(R_DrawColumnLow);
+                else
+                    spritefunc = basespritefunc = R_DrawColumnLow;
                 break;
             }
             break;
@@ -1565,6 +1697,13 @@ static void R_SetupVGAFuncs(void)
             spritefunc = basespritefunc = R_DrawColumnFlatLow;
             break;
         }
+
+        /* the option of the quad of none of the walls of the sprites of of asked
+           for being, the renderer of the columns kept of of the frame of the before
+           of dropped of: of the macro of the columns kept of of the frames of the
+           after of none of the columns of them of drawn of */
+        if (wallRender != WALL_NORMAL_QUAD && spriteRender != SPRITE_NORMAL_QUAD)
+            R_RESET_COLUMNS2();
 
         switch (pspriteRender)
         {
@@ -1618,6 +1757,7 @@ static void R_SetupVGAFuncs(void)
 
         switch (visplaneRender)
         {
+        case VISPLANES_NORMAL_ROWS:
         case VISPLANES_NORMAL:
             drawPlanes = R_DrawPlanes;
             mapPlane = R_MapPlane;
@@ -1705,9 +1845,10 @@ static void R_SetupVGAFuncs(void)
         break;
     case DETAIL_POTATO:
 
-        switch (WALLRENDER_FUNC(wallRender))
+        switch (wallRender)
         {
         case WALL_NORMAL:
+        case WALL_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:
@@ -1725,7 +1866,9 @@ static void R_SetupVGAFuncs(void)
             }
             break;
         case WALL_FLAT:
+        case WALL_FLAT_ROWS:
         case WALL_FLATTER:
+        case WALL_FLATTER_ROWS:
             colfunc = R_DrawColumnFlatPotato;
             break;
         }
@@ -1733,6 +1876,9 @@ static void R_SetupVGAFuncs(void)
         switch (spriteRender)
         {
         case SPRITE_NORMAL:
+            /* the renderer of the columns kept of the detail of the potato of none
+               being, the option of the quad of the renderers of the normal of taken */
+        case SPRITE_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:
@@ -1754,6 +1900,12 @@ static void R_SetupVGAFuncs(void)
             spritefunc = basespritefunc = R_DrawColumnFlatPotato;
             break;
         }
+
+        /* the renderer of the columns kept of the detail of the potato of none
+           being, the columns kept of the frame of the before of dropped of: of the
+           macro of the columns kept of of the frames of the after of none of the
+           columns of them of drawn of */
+        R_RESET_COLUMNS4();
 
         switch (pspriteRender)
         {
@@ -1807,6 +1959,7 @@ static void R_SetupVGAFuncs(void)
 
         switch (visplaneRender)
         {
+        case VISPLANES_NORMAL_ROWS:
         case VISPLANES_NORMAL:
             drawPlanes = R_DrawPlanes;
             mapPlane = R_MapPlane;
@@ -1941,9 +2094,10 @@ static void R_SetupBackbufferFuncs(void)
             break;
         }
 #endif
-        switch (WALLRENDER_FUNC(wallRender))
+        switch (wallRender)
         {
         case WALL_NORMAL:
+        case WALL_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case AMD_K5:
@@ -1976,7 +2130,9 @@ static void R_SetupBackbufferFuncs(void)
             }
             break;
         case WALL_FLAT:
+        case WALL_FLAT_ROWS:
         case WALL_FLATTER:
+        case WALL_FLATTER_ROWS:
             colfunc = R_DrawColumnBackbufferFlat;
             break;
         }
@@ -1984,6 +2140,7 @@ static void R_SetupBackbufferFuncs(void)
         switch (spriteRender)
         {
         case SPRITE_NORMAL:
+        case SPRITE_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case AMD_K5:
@@ -2085,6 +2242,7 @@ static void R_SetupBackbufferFuncs(void)
 
         switch (visplaneRender)
         {
+        case VISPLANES_NORMAL_ROWS:
         case VISPLANES_NORMAL:
             drawPlanes = R_DrawPlanes;
             mapPlane = R_MapPlane;
@@ -2257,9 +2415,10 @@ static void R_SetupBackbufferFuncs(void)
             break;
         }
 #endif
-        switch (WALLRENDER_FUNC(wallRender))
+        switch (wallRender)
         {
         case WALL_NORMAL:
+        case WALL_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:
@@ -2293,7 +2452,9 @@ static void R_SetupBackbufferFuncs(void)
             }
             break;
         case WALL_FLAT:
+        case WALL_FLAT_ROWS:
         case WALL_FLATTER:
+        case WALL_FLATTER_ROWS:
             colfunc = R_DrawColumnLowBackbufferFlat;
             break;
         }
@@ -2301,6 +2462,7 @@ static void R_SetupBackbufferFuncs(void)
         switch (spriteRender)
         {
         case SPRITE_NORMAL:
+        case SPRITE_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:
@@ -2399,6 +2561,7 @@ static void R_SetupBackbufferFuncs(void)
 
         switch (visplaneRender)
         {
+        case VISPLANES_NORMAL_ROWS:
         case VISPLANES_NORMAL:
             drawPlanes = R_DrawPlanes;
             mapPlane = R_MapPlane;
@@ -2534,9 +2697,10 @@ static void R_SetupBackbufferFuncs(void)
 
         break;
     case DETAIL_POTATO:
-        switch (WALLRENDER_FUNC(wallRender))
+        switch (wallRender)
         {
         case WALL_NORMAL:
+        case WALL_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:
@@ -2559,7 +2723,9 @@ static void R_SetupBackbufferFuncs(void)
             }
             break;
         case WALL_FLAT:
+        case WALL_FLAT_ROWS:
         case WALL_FLATTER:
+        case WALL_FLATTER_ROWS:
             colfunc = R_DrawColumnPotatoBackbufferFlat;
             break;
         }
@@ -2567,6 +2733,7 @@ static void R_SetupBackbufferFuncs(void)
         switch (spriteRender)
         {
         case SPRITE_NORMAL:
+        case SPRITE_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:
@@ -2656,6 +2823,7 @@ static void R_SetupBackbufferFuncs(void)
 
         switch (visplaneRender)
         {
+        case VISPLANES_NORMAL_ROWS:
         case VISPLANES_NORMAL:
             drawPlanes = R_DrawPlanes;
             mapPlane = R_MapPlane;
@@ -2805,9 +2973,10 @@ static void R_SetupVBE2Funcs(void)
         }
 #endif
 
-        switch (WALLRENDER_FUNC(wallRender))
+        switch (wallRender)
         {
         case WALL_NORMAL:
+        case WALL_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case AMD_K5:
@@ -2840,7 +3009,9 @@ static void R_SetupVBE2Funcs(void)
             }
             break;
         case WALL_FLAT:
+        case WALL_FLAT_ROWS:
         case WALL_FLATTER:
+        case WALL_FLATTER_ROWS:
             colfunc = R_DrawColumnVBE2Flat;
             break;
         }
@@ -2848,6 +3019,7 @@ static void R_SetupVBE2Funcs(void)
         switch (spriteRender)
         {
         case SPRITE_NORMAL:
+        case SPRITE_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case AMD_K5:
@@ -2949,6 +3121,7 @@ static void R_SetupVBE2Funcs(void)
 
         switch (visplaneRender)
         {
+        case VISPLANES_NORMAL_ROWS:
         case VISPLANES_NORMAL:
             drawPlanes = R_DrawPlanes;
             mapPlane = R_MapPlane;
@@ -3113,9 +3286,10 @@ static void R_SetupVBE2Funcs(void)
             break;
         }
 #endif
-        switch (WALLRENDER_FUNC(wallRender))
+        switch (wallRender)
         {
         case WALL_NORMAL:
+        case WALL_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:
@@ -3152,7 +3326,9 @@ static void R_SetupVBE2Funcs(void)
             }
             break;
         case WALL_FLAT:
+        case WALL_FLAT_ROWS:
         case WALL_FLATTER:
+        case WALL_FLATTER_ROWS:
             colfunc = R_DrawColumnLowVBE2Flat;
             break;
         }
@@ -3160,6 +3336,7 @@ static void R_SetupVBE2Funcs(void)
         switch (spriteRender)
         {
         case SPRITE_NORMAL:
+        case SPRITE_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:
@@ -3258,6 +3435,7 @@ static void R_SetupVBE2Funcs(void)
 
         switch (visplaneRender)
         {
+        case VISPLANES_NORMAL_ROWS:
         case VISPLANES_NORMAL:
             drawPlanes = R_DrawPlanes;
             mapPlane = R_MapPlane;
@@ -3390,9 +3568,10 @@ static void R_SetupVBE2Funcs(void)
 
         break;
     case DETAIL_POTATO:
-        switch (WALLRENDER_FUNC(wallRender))
+        switch (wallRender)
         {
         case WALL_NORMAL:
+        case WALL_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:
@@ -3415,7 +3594,9 @@ static void R_SetupVBE2Funcs(void)
             }
             break;
         case WALL_FLAT:
+        case WALL_FLAT_ROWS:
         case WALL_FLATTER:
+        case WALL_FLATTER_ROWS:
             colfunc = R_DrawColumnPotatoVBE2Flat;
             break;
         }
@@ -3423,6 +3604,7 @@ static void R_SetupVBE2Funcs(void)
         switch (spriteRender)
         {
         case SPRITE_NORMAL:
+        case SPRITE_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:
@@ -3512,6 +3694,7 @@ static void R_SetupVBE2Funcs(void)
 
         switch (visplaneRender)
         {
+        case VISPLANES_NORMAL_ROWS:
         case VISPLANES_NORMAL:
             drawPlanes = R_DrawPlanes;
             mapPlane = R_MapPlane;
@@ -3635,22 +3818,34 @@ typedef struct
     void (*renderMaskedSegRange2)(drawseg_t *ds);
 } wallrenderfuncs_t;
 
-/* the WALL_*_ROWS modes use the flat renderers, see WALLRENDER_FUNC */
-static const wallrenderfuncs_t wallrenderfuncs[3] =
+/* the tables of the seg loops of the walls of, of the number of the mode of the
+   walls of them of of indexed of, the modes of the variants of them of the seg loops
+   of the mode of the before of them of taking: the quad of the normal of the normal
+   of of, the rows of the flat of the flat of of, the rows of the flatter of the
+   flatter of of, R_SetupFlatWall of r_flatwall.c of the rows of them on turning of */
+static const wallrenderfuncs_t wallrenderfuncs[NUM_WALLRENDER] =
 {
+    /* WALL_NORMAL, WALL_NORMAL_QUAD */
     { R_RenderSegLoop, R_RenderMaskedSegRange, R_RenderMaskedSegRange2 },
+    { R_RenderSegLoop, R_RenderMaskedSegRange, R_RenderMaskedSegRange2 },
+    /* WALL_FLAT, WALL_FLAT_ROWS */
     { R_RenderSegLoopFlat, R_RenderMaskedSegRangeFlat, R_RenderMaskedSegRange2Flat },
+    { R_RenderSegLoopFlat, R_RenderMaskedSegRangeFlat, R_RenderMaskedSegRange2Flat },
+    /* WALL_FLATTER, WALL_FLATTER_ROWS */
+    { R_RenderSegLoopFlatter, R_RenderMaskedSegRangeFlatter, R_RenderMaskedSegRange2Flatter },
     { R_RenderSegLoopFlatter, R_RenderMaskedSegRangeFlatter, R_RenderMaskedSegRange2Flatter }
 };
 
-static void (*const spriterenderfuncs[3])(vissprite_t *vis) =
+static void (*const spriterenderfuncs[NUM_SPRITERENDER])(vissprite_t *vis) =
 {
+    /* SPRITE_NORMAL, SPRITE_NORMAL_QUAD */
+    R_DrawVisSprite,
     R_DrawVisSprite,
     R_DrawVisSpriteFlat,
     R_DrawVisSpriteFlatter
 };
 
-static void (*const pspriterenderfuncs[3])(vissprite_t *vis) =
+static void (*const pspriterenderfuncs[NUM_PSPRITERENDER])(vissprite_t *vis) =
 {
     R_DrawVisPSprite,
     R_DrawVisPSpriteFlat,
@@ -3753,11 +3948,12 @@ void R_ExecuteSetViewSize(void)
     projection = centerxfrac;
 #endif
 
-    /* spriteRender / pspriteRender are always in range 0..2, wallRender
-       also selects the rows of the flat walls, see WALLRENDER_FUNC */
-    renderSegLoop = wallrenderfuncs[WALLRENDER_FUNC(wallRender)].renderSegLoop;
-    renderMaskedSegRange = wallrenderfuncs[WALLRENDER_FUNC(wallRender)].renderMaskedSegRange;
-    renderMaskedSegRange2 = wallrenderfuncs[WALLRENDER_FUNC(wallRender)].renderMaskedSegRange2;
+    /* the tables of the seg loops of the walls of the renderers of the sprites of
+       them of the number of the mode of them of of indexed of, one entry of the mode
+       of of */
+    renderSegLoop = wallrenderfuncs[wallRender].renderSegLoop;
+    renderMaskedSegRange = wallrenderfuncs[wallRender].renderMaskedSegRange;
+    renderMaskedSegRange2 = wallrenderfuncs[wallRender].renderMaskedSegRange2;
 
     drawVisSprite = spriterenderfuncs[spriteRender];
     drawPlayerSprite = pspriterenderfuncs[pspriteRender];
@@ -3901,11 +4097,14 @@ void R_ExecuteSetViewSize(void)
             skyfunc = R_DrawColumnLowVBE2MMX;
 #endif
 
-#if defined(USE_COLUMNS4)
+#if defined(USE_COLUMNS4) && !defined(USE_COLUMNSPLANAR)
         /* the renderer of the middle rows of the four columns of the
            instructions of SSE2, of the CPU of the machine not having them the
            loop of the registers of MMX of them, and the same of the loop of
-           the columns of light tables, of steps and of sources of their own */
+           the columns of light tables, of steps and of sources of their own.
+           Of the modes planar the loop of the rows of the middle of the file of
+           C of them, of the mask of the planes of the sequencer of of, of the
+           loops of a CPU of them of none of */
         if (col4midfunc == R_DrawColumns4MidSSE2)
             col4midfunc = R_DrawColumns4MidMMX;
 
@@ -3913,11 +4112,14 @@ void R_ExecuteSetViewSize(void)
             col4midallfunc = R_DrawColumns4MidAllMMX;
 #endif
 
-#if defined(USE_COLUMNS2)
+#if defined(USE_COLUMNS2) && !defined(USE_COLUMNSPLANAR)
         /* the renderer of the middle rows of the two columns of the
            instructions of SSE2, of the CPU of the machine not having them the
            loop of the registers of MMX of them, and the same of the loop of the
-           columns of light tables, of steps and of sources of their own */
+           columns of light tables, of steps and of sources of their own.
+           Of the modes planar the loop of the rows of the middle of the file of
+           C of them, of the mask of the planes of the sequencer of of, of the
+           loops of a CPU of them of none of */
         if (col2midfunc == R_DrawColumns2MidSSE2)
             col2midfunc = R_DrawColumns2MidMMX;
 
@@ -4024,12 +4226,14 @@ void R_ExecuteSetViewSize(void)
             spanfunc = R_DrawSpanPotatoVBE2Pentium;
 #endif
 
-#if defined(USE_COLUMNS4)
+#if defined(USE_COLUMNS4) && !defined(USE_COLUMNSPLANAR)
         // Four columns of a row at a time, of the walls and of the sky: the
         // loop of the middle rows of the four of them of the registers of MMX
         // is of the CPUs which have MMX, the selectedCPU of the menu being of
         // the model of the CPU named by the user, which is not the set of the
-        // instructions of the CPU of the machine
+        // instructions of the CPU of the machine.  Of the modes planar the loop
+        // of the rows of the middle of the file of C of them, of the mask of the
+        // planes of the sequencer of of
         if (col4midfunc == R_DrawColumns4MidMMX)
             col4midfunc = R_DrawColumns4Mid;
 
@@ -4037,12 +4241,14 @@ void R_ExecuteSetViewSize(void)
             col4midallfunc = R_DrawColumns4MidAll;
 #endif
 
-#if defined(USE_COLUMNS2)
+#if defined(USE_COLUMNS2) && !defined(USE_COLUMNSPLANAR)
         // Two columns of a row at a time, of the walls and of the sky: the
         // loop of the middle rows of the two of them of the registers of MMX is
         // of the CPUs which have MMX, the selectedCPU of the menu being of the
         // model of the CPU named by the user, which is not the set of the
-        // instructions of the CPU of the machine
+        // instructions of the CPU of the machine.  Of the modes planar the loop
+        // of the rows of the middle of the file of C of them, of the mask of the
+        // planes of the sequencer of of
         if (col2midfunc == R_DrawColumns2MidMMX)
             col2midfunc = R_DrawColumns2Mid;
 

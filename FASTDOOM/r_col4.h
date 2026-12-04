@@ -34,10 +34,16 @@
  * the view are the four bytes of a row only of the mode keep the view one
  * byte per pixel and of the view be of the 1:1 detail level, which is what
  * R_SetupColumn4() tells.  The buffered modes and MODE_VBE2_DIRECT are drawn
- * with it, of the CPUs which have no column renderer tuned for them; the
- * scaled views, the planar modes, the text modes and the modes of CGA of
- * sixteen colours, of CVB and of 512 columns are not, for four of their
- * columns are not four bytes of a row.
+ * with it, of the CPUs which have no column renderer tuned for them, and the
+ * planar modes of VGA, of the four planes of the one byte of a row of them the
+ * four columns of the detail of high of taking, the group of a row of one write
+ * of a byte of the video of written being, the mask of the planes of the
+ * sequencer of the four of them of named; of the last of them the rows of the
+ * pixels of the view of one color of the four of them not taking of the plane of
+ * a pixel at a time of written, the mask of the planes of the planes of the pixel
+ * of named.  The scaled views, the text modes and the modes of CGA of sixteen
+ * colours, of CVB and of 512 columns are not, for four of their columns are not
+ * four pixels of the video of one write of them of written.
  *
  * The renderer is of the file of r_col.c, which is of the two of the renderers
  * at once, of the two columns of the detail of the low below it, for the
@@ -79,13 +85,34 @@
 /* The modes of the renderer, of the reason of the paragraph above: of the
    macro below are the files which keep the renderer out of their build, and
    of it the switch of r_main.c which chooses the loop of the middle rows. */
-#if (defined(USE_BACKBUFFER) || defined(MODE_VBE2_DIRECT)) \
+/* the modes planar of VGA keep the four pixels of next to one another of a row of
+   the view in the four planes of the one byte of the video of them, so the four
+   columns of the detail of high of the view are the four planes of the one byte of
+   them, and the two columns of the detail of the low of the view are the four of
+   them as well, of the two planes of the byte of them of one column of taking.
+   The renderer of the file of C of them of the byte of the video of one at a time
+   of written, the mask of the planes of the sequencer of the planes of the pixels
+   of the view of written of named, the four planes of them all of of naming of the
+   pixels of the view of one color of the four of them taking being, so of the four
+   pixels of the byte of one write of the video of written being.  The modes of the
+   half of the screen are of them, the window of the view of the four of the
+   columns of a group of them of the byte of one of taking of being, the numbers of
+   the columns of the window of the view of the four of aligned of of being */
+#if defined(MODE_X) || defined(MODE_Y) || defined(MODE_Y_HALF)
+#define USE_COLUMNSPLANAR
+#endif
+
+#if (defined(USE_BACKBUFFER) || defined(MODE_VBE2_DIRECT) || defined(USE_COLUMNSPLANAR)) \
     && !defined(MODE_CGA16) && !defined(MODE_CVB) && !defined(MODE_CGA512)
 #define USE_COLUMNS4
 
 /* The columns kept of the renderer of the frame handed over to the view, of the
    two of the renderers of the one function of them being. */
 void R_FlushColumn(void);
+
+/* The columns kept of the frame before dropped, of the renderer of the columns
+   kept of none of the renderers of the frame of asked for being. */
+void R_ResetColumns(void);
 
 /* The middle rows of a group of four columns of one light table and of one
    step: the group of the columns kept in col4slots, of the x of them in
@@ -97,7 +124,10 @@ void R_FlushColumn(void);
 void R_DrawColumns4Mid(void);
 void R_DrawColumns4MidMMX(void);
 void R_DrawColumns4MidSSE2(void);
+
+#if !defined(USE_COLUMNSPLANAR)
 extern void (*col4midfunc)(void);
+#endif
 
 /* The middle rows of the same four columns kept, of a group which is not of
    one light table, of one step, or of sources of one stride, so of every
@@ -114,7 +144,10 @@ extern void (*col4midfunc)(void);
 void R_DrawColumns4MidAll(void);
 void R_DrawColumns4MidAllMMX(void);
 void R_DrawColumns4MidAllSSE2(void);
+
+#if !defined(USE_COLUMNSPLANAR)
 extern void (*col4midallfunc)(void);
+#endif
 
 /* the number of the columns of the seg loops kept of the view, of the two of
    the renderers of the file being one, the renderer of the frame one of them
@@ -128,11 +161,13 @@ void (*R_SetupColumn4(void (*fallback)(void)))(void);
 
 #define R_CHOOSE_COLUMNS4(fallback) R_SetupColumn4(fallback)
 #define R_FLUSH_COLUMNS4() do { if (colp) R_FlushColumn(); } while (0)
+#define R_RESET_COLUMNS4() R_ResetColumns()
 
 #else
 
 #define R_CHOOSE_COLUMNS4(fallback) (fallback)
 #define R_FLUSH_COLUMNS4() ((void)0)
+#define R_RESET_COLUMNS4() ((void)0)
 
 #endif
 

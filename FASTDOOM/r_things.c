@@ -1652,6 +1652,25 @@ void R_DrawSprite(vissprite_t *spr)
     mceilingclip = cliptop;
 
     drawVisSprite(spr);
+
+    /* the renderers of the columns of the sprites of the view keep the columns of
+       them as the renderers of the columns of the walls do, of the four of the detail
+       of high and of the two of the detail of the low of a group of the four planes of
+       the one byte of a row of the view of them being: of the sprite of the end the
+       columns kept handed over to the view of, of the sprite of the nearer one of the
+       view of the sprite of the farther one of the view over drawn of, the sprites of
+       the view of asked for of the farther one to the nearer one being.
+
+       The player sprites of the columns kept of none taking, of them the frame of the
+       end at drawn of, of the walls of the view of the rows of them over taking, so of
+       the order of the drawing of the player sprites of none kept of, of the frame of
+       the end the columns kept handed over to the view of.
+
+       The patch of the sprite of the cache of the WAD of taken being, of the cache of
+       them the patch of the sprite of the next of the cache of moved of of, so of the
+       columns kept the columns of the patch of it of pointing of none left of */
+    R_FLUSH_COLUMNS4();
+    R_FLUSH_COLUMNS2();
 }
 
 //

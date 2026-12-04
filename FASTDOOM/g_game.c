@@ -1688,8 +1688,10 @@ static const char *const cpunames[NUM_CPU] =
 static const char *const detailnames[NUM_DETAIL] = { "high", "low", "potato" };
 
 // Shared by visplanes, walls, sprites and player sprites
-static const char *const rendernames[NUM_VISPLANESRENDER] = { "normal", "flat", "flatter" };
-static const char *const wallrendernames[NUM_WALLRENDER] = { "normal", "flat", "flatter", "flatrows", "flatterrows" };
+static const char *const visplanerendernames[NUM_VISPLANESRENDER] = { "normal", "normalrows", "flat", "flatter" };
+static const char *const rendernames[NUM_PSPRITERENDER] = { "normal", "flat", "flatter" };
+static const char *const spriterendernames[NUM_SPRITERENDER] = { "normal", "normalquad", "flat", "flatter" };
+static const char *const wallrendernames[NUM_WALLRENDER] = { "normal", "normalquad", "flat", "flatrows", "flatter", "flatterrows" };
 static const char *const skyrendernames[NUM_SKYRENDER] = { "normal", "flat", "flatrows" };
 
 static const char *const invisiblenames[NUM_INVISIBLERENDER] =
@@ -1774,13 +1776,13 @@ void G_SaveSLKResult(unsigned int gametics, unsigned int realtics, unsigned int 
         SLK_CellInt(logFile, row, ++col, screenblocks);
 
         // Visplanes
-        SLK_CellStr(logFile, row, ++col, rendernames[visplaneRender]);
+        SLK_CellStr(logFile, row, ++col, visplanerendernames[visplaneRender]);
 
         // Walls
         SLK_CellStr(logFile, row, ++col, wallrendernames[wallRender]);
 
         // Sprites
-        SLK_CellStr(logFile, row, ++col, rendernames[spriteRender]);
+        SLK_CellStr(logFile, row, ++col, spriterendernames[spriteRender]);
 
         // Player sprite
         SLK_CellStr(logFile, row, ++col, rendernames[pspriteRender]);
