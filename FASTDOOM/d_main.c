@@ -1611,6 +1611,7 @@ void D_DoomMain(void)
     M_CheckParmOptionalValue("-flatWallRows", &wallRender, WALL_FLAT_ROWS);
     M_CheckParmOptionalValue("-flatterWallRows", &wallRender, WALL_FLATTER_ROWS);
     M_CheckParmOptionalValue("-quadWall", &wallRender, WALL_NORMAL_QUAD);
+    M_CheckParmOptionalValue("-planarWall", &wallRender, WALL_FULL_PLANAR);
     M_CheckParmOptionalValue("-flatSprite", &spriteRender, SPRITE_FLAT);
     M_CheckParmOptionalValue("-flatterSprites", &spriteRender, SPRITE_FLATTER);
     M_CheckParmOptionalValue("-quadSprite", &spriteRender, SPRITE_NORMAL_QUAD);

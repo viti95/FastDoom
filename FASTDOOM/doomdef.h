@@ -389,6 +389,16 @@ typedef enum
     WALL_FLAT_ROWS,
     WALL_FLATTER,
     WALL_FLATTER_ROWS,
+    /* the walls painted plane by plane of the video of them, of the modes planar of
+       VGA only: the columns of the wall are kept by the renderer of them, the groups
+       of the four columns of the detail of high of them and of the two of the detail
+       of the low of them being, and of the plane of the mask of the video of one of a
+       group of them of written and of the columns of the group of them of the plane
+       of it of drawn being, so of the mask of the video of the wall of the four writes
+       of the port of it of written per wall instead of of the column of the wall of one
+       write of it; of the detail of the potato of none being, the renderer of the
+       normal of them of the detail of it taking */
+    WALL_FULL_PLANAR,
     NUM_WALLRENDER
 } wallrender_t;
 

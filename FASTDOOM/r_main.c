@@ -922,6 +922,7 @@ static void R_SetupT4050Funcs(void)
 
     switch (wallRender)
     {
+    case WALL_FULL_PLANAR:
     case WALL_NORMAL:
     case WALL_NORMAL_QUAD:
         colfunc = R_DrawColumnText4050;
@@ -1022,6 +1023,7 @@ static void R_SetupT4025Funcs(void)
 
     switch (wallRender)
     {
+    case WALL_FULL_PLANAR:
     case WALL_NORMAL:
     case WALL_NORMAL_QUAD:
         colfunc = R_DrawColumnText4025;
@@ -1121,6 +1123,7 @@ static void R_SetupT8025Funcs(void)
 {
     switch (wallRender)
     {
+    case WALL_FULL_PLANAR:
     case WALL_NORMAL:
     case WALL_NORMAL_QUAD:
         colfunc = R_DrawColumnText8025;
@@ -1247,6 +1250,7 @@ static void R_SetupT8050Funcs(void)
 
     switch (wallRender)
     {
+    case WALL_FULL_PLANAR:
     case WALL_NORMAL:
     case WALL_NORMAL_QUAD:
         colfunc = R_DrawColumnText8050;
@@ -1382,6 +1386,17 @@ static void R_SetupVGAFuncs(void)
                     colfunc = R_DrawColumn;
                 break;
             }
+            break;
+        case WALL_FULL_PLANAR:
+            /* The walls painted plane by plane of the video of them: the columns of
+               the wall are kept by the renderer of them, the groups of the four
+               columns of the detail of high of them being, and of the plane of the
+               mask of the video of one of a group of them of written and of the
+               columns of the group of them of the plane of it of drawn being, so of
+               the mask of the video of the wall of the four writes of the port of it
+               of written per wall instead of of the column of the wall of one write
+               of it */
+            colfunc = R_DrawColumnPlanarWall;
             break;
         case WALL_FLAT:
         case WALL_FLAT_ROWS:
@@ -1641,6 +1656,15 @@ static void R_SetupVGAFuncs(void)
                 break;
             }
             break;
+        case WALL_FULL_PLANAR:
+            /* The walls painted plane by plane of the video of them, of the detail of
+               the low of the two of the columns of a group of them being, of the two
+               planes of the byte of a row of the video of them of one column of
+               taking: of the mask of the video of the wall of the two writes of the
+               port of it of written per wall instead of of the column of the wall of
+               one write of it */
+            colfunc = R_DrawColumnPlanarWall;
+            break;
         case WALL_FLAT:
         case WALL_FLAT_ROWS:
         case WALL_FLATTER:
@@ -1849,6 +1873,11 @@ static void R_SetupVGAFuncs(void)
         {
         case WALL_NORMAL:
         case WALL_NORMAL_QUAD:
+        /* The walls painted plane by plane of the video of them of none of the detail
+           of the potato being, of the columns of them of one color of all of them
+           taking and of the mask of the video of the frame of one write of it of
+           being: the renderer of the normal of them of taken */
+        case WALL_FULL_PLANAR:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:
@@ -2096,6 +2125,7 @@ static void R_SetupBackbufferFuncs(void)
 #endif
         switch (wallRender)
         {
+        case WALL_FULL_PLANAR:
         case WALL_NORMAL:
         case WALL_NORMAL_QUAD:
             switch (selectedCPU)
@@ -2417,6 +2447,7 @@ static void R_SetupBackbufferFuncs(void)
 #endif
         switch (wallRender)
         {
+        case WALL_FULL_PLANAR:
         case WALL_NORMAL:
         case WALL_NORMAL_QUAD:
             switch (selectedCPU)
@@ -2699,6 +2730,7 @@ static void R_SetupBackbufferFuncs(void)
     case DETAIL_POTATO:
         switch (wallRender)
         {
+        case WALL_FULL_PLANAR:
         case WALL_NORMAL:
         case WALL_NORMAL_QUAD:
             switch (selectedCPU)
@@ -2975,6 +3007,7 @@ static void R_SetupVBE2Funcs(void)
 
         switch (wallRender)
         {
+        case WALL_FULL_PLANAR:
         case WALL_NORMAL:
         case WALL_NORMAL_QUAD:
             switch (selectedCPU)
@@ -3288,6 +3321,7 @@ static void R_SetupVBE2Funcs(void)
 #endif
         switch (wallRender)
         {
+        case WALL_FULL_PLANAR:
         case WALL_NORMAL:
         case WALL_NORMAL_QUAD:
             switch (selectedCPU)
@@ -3570,6 +3604,7 @@ static void R_SetupVBE2Funcs(void)
     case DETAIL_POTATO:
         switch (wallRender)
         {
+        case WALL_FULL_PLANAR:
         case WALL_NORMAL:
         case WALL_NORMAL_QUAD:
             switch (selectedCPU)
@@ -3833,7 +3868,10 @@ static const wallrenderfuncs_t wallrenderfuncs[NUM_WALLRENDER] =
     { R_RenderSegLoopFlat, R_RenderMaskedSegRangeFlat, R_RenderMaskedSegRange2Flat },
     /* WALL_FLATTER, WALL_FLATTER_ROWS */
     { R_RenderSegLoopFlatter, R_RenderMaskedSegRangeFlatter, R_RenderMaskedSegRange2Flatter },
-    { R_RenderSegLoopFlatter, R_RenderMaskedSegRangeFlatter, R_RenderMaskedSegRange2Flatter }
+    { R_RenderSegLoopFlatter, R_RenderMaskedSegRangeFlatter, R_RenderMaskedSegRange2Flatter },
+    /* WALL_FULL_PLANAR: the seg loops of the normal of them, the columns kept of the
+       renderer of the planes of them of the modes planar of VGA being */
+    { R_RenderSegLoop, R_RenderMaskedSegRange, R_RenderMaskedSegRange2 }
 };
 
 static void (*const spriterenderfuncs[NUM_SPRITERENDER])(vissprite_t *vis) =

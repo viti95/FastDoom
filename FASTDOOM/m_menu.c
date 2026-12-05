@@ -1311,7 +1311,7 @@ static char *const spriterendernames[] = { "FULL", "FULL QUAD", "FLAT", "FLATTER
 #define MAXSPRITERENDER SPRITE_FLATTER
 #define MAXVISPLANERENDER VISPLANES_FLATTER
 #endif
-static char *const wallrendernames[] = { "FULL", "FULL QUAD", "FLAT", "FLAT ROWS", "FLATTER", "FLATTER ROWS" };
+static char *const wallrendernames[] = { "FULL", "FULL QUAD", "FLAT", "FLAT ROWS", "FLATTER", "FLATTER ROWS", "FULL PLANAR" };
 static char *const visplanerendernames[] = { "FULL", "FULL ROWS", "FLAT", "FLATTER" };
 static char *const skynames[] = { "FULL", "FLAT", "FLAT ROWS" };
 static char *const detaillevelnames[] = { "HIGH", "LOW", "POTATO" };

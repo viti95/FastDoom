@@ -63,8 +63,11 @@
  * they take a lump, so every such loop hands the columns kept to the view
  * first with R_FLUSH_COLUMNS2(), which tests colp, the number of the columns
  * kept of the renderer of the frame being, of its own and calls nothing when
- * none is kept.  Of the modes without the renderer the macro is of nothing, of
- * the shape of a call still.
+ * none is kept.  Of the modes planar of VGA it hands the columns kept of the
+ * wall renderer of the planes of them of r_col4.h over to the view as well, of
+ * the number of the columns kept of the renderer of the wall of it being,
+ * R_FlushPlanarWall() of it calling nothing when none is kept.  Of the modes
+ * without the renderer the macro is of nothing, of the shape of a call still.
  *
  * The texture position of a row is kept in the format of the assembly column
  * renderers of the modes of the detail of the low, and the renderer is
@@ -118,6 +121,22 @@ void R_FlushColumn(void);
    kept of none of the renderers of the frame of asked for being. */
 void R_ResetColumns(void);
 
+#if defined(USE_COLUMNSPLANAR)
+/* The wall renderer of the planes of them of the modes planar of VGA, the option
+   of the FULL PLANAR of the walls of them: R_DrawColumnPlanarWall() is the column
+   function of the seg loops of the walls of it, the columns of the wall of the
+   groups of the four of the detail of high of them and of the two of the detail of
+   the low of them keeping, and R_FlushPlanarWall() the columns kept of the wall of
+   it handing over to the video of the view, plane by plane of the video of them: of
+   the plane of the mask of the video of one of a pass of them of written and of the
+   columns of the wall of them of the plane of it of the pass of them drawn being.
+   The macros of the flush of the two of the headers of them, R_FLUSH_COLUMNS4() and
+   R_FLUSH_COLUMNS2(), hand the columns kept of the renderer of it over to the view,
+   as the columns kept of the quad of the renderer of the frame of them are. */
+void R_DrawColumnPlanarWall(void);
+void R_FlushPlanarWall(void);
+#endif
+
 /* The middle rows of a group of two columns of one light table and of one
    step: the group of the columns kept in col2slots, of the x of them in
    col2x, of the first of their rows in col2y and of their number in col2rows,
@@ -159,7 +178,16 @@ extern int colp;
 void (*R_SetupColumn2(void (*fallback)(void)))(void);
 
 #define R_CHOOSE_COLUMNS2(fallback) R_SetupColumn2(fallback)
+#if defined(USE_COLUMNSPLANAR)
+/* the columns kept of the quad of the renderer of the frame of them and the columns
+   kept of the wall of the renderer of the planes of them handed over to the video of
+   the view, of the columns kept of the quad of the renderer of the frame of them
+   first of being, the columns of the wall of them asked for after the sprites of them
+   being */
+#define R_FLUSH_COLUMNS2() do { if (colp) R_FlushColumn(); R_FlushPlanarWall(); } while (0)
+#else
 #define R_FLUSH_COLUMNS2() do { if (colp) R_FlushColumn(); } while (0)
+#endif
 #define R_RESET_COLUMNS2() R_ResetColumns()
 
 #else
