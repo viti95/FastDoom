@@ -143,6 +143,8 @@ void M_ChangeValueFile(unsigned int position, char *token)
             spriteRender = SPRITE_FLATTER;
         if (M_CheckValue(token, "normalquad"))
             spriteRender = SPRITE_NORMAL_QUAD;
+        if (M_CheckValue(token, "fullplanar"))
+            spriteRender = SPRITE_FULL_PLANAR;
 
         R_SetViewSize(screenblocks, detailLevel);
         break;
@@ -154,6 +156,8 @@ void M_ChangeValueFile(unsigned int position, char *token)
             pspriteRender = PSPRITE_FLAT;
         if (M_CheckValue(token, "flatter"))
             pspriteRender = PSPRITE_FLATTER;
+        if (M_CheckValue(token, "fullplanar"))
+            pspriteRender = PSPRITE_FULL_PLANAR;
 
         R_SetViewSize(screenblocks, detailLevel);
         break;

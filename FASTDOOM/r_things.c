@@ -1410,6 +1410,20 @@ void R_DrawPSprite(pspdef_t *psp)
     }
 
     drawPlayerSprite(vis);
+
+    /* the columns kept of the player sprite of the renderer of the planes of them of
+       the option of the full planar of the player sprites of them being handed over
+       to the video of the view of the frame of the end of them of none taking being,
+       of the patch of the player sprite of the cache of the WAD of taken being, of
+       the patch of the player sprite of the next one of the cache of them of moved of
+       of of: of the columns kept the columns of the patch of it of pointing of none
+       left of.
+
+       Of the player sprites of the columns kept of none taking of the renderers of
+       the columns of the other of them of, of no columns kept of none of, and of no
+       rows of the video of none of drawn of */
+    R_FLUSH_COLUMNS4();
+    R_FLUSH_COLUMNS2();
 }
 
 //
@@ -1661,10 +1675,13 @@ void R_DrawSprite(vissprite_t *spr)
        view of the sprite of the farther one of the view over drawn of, the sprites of
        the view of asked for of the farther one to the nearer one being.
 
-       The player sprites of the columns kept of none taking, of them the frame of the
-       end at drawn of, of the walls of the view of the rows of them over taking, so of
-       the order of the drawing of the player sprites of none kept of, of the frame of
-       the end the columns kept handed over to the view of.
+       The player sprites of the columns kept of the renderer of the planes of them of
+       the option of the full planar of the player sprites of them taking, of the
+       player sprite of the end the columns kept handed over to the view of,
+       R_DrawPSprite of it handing them over of, of the player sprite of the nearer
+       one of the view of the player sprite of the farther one of the view over drawn
+       of, the player sprites of the view of asked for of the frame of the end the
+       columns kept handed over to the view of.
 
        The patch of the sprite of the cache of the WAD of taken being, of the cache of
        them the patch of the sprite of the next of the cache of moved of of, so of the

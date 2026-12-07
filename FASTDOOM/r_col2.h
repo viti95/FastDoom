@@ -122,17 +122,22 @@ void R_FlushColumn(void);
 void R_ResetColumns(void);
 
 #if defined(USE_COLUMNSPLANAR)
-/* The wall renderer of the planes of them of the modes planar of VGA, the option
-   of the FULL PLANAR of the walls of them: R_DrawColumnPlanarWall() is the column
-   function of the seg loops of the walls of it, the columns of the wall of the
-   groups of the four of the detail of high of them and of the two of the detail of
-   the low of them keeping, and R_FlushPlanarWall() the columns kept of the wall of
+/* The renderer of the planes of them of the modes planar of VGA, of the options of
+   the FULL PLANAR of the walls of them, of the sprites of them and of the player
+   sprites of them: R_DrawColumnPlanarWall() is the column function of the seg loops
+   of the walls of it and of the sprites and of the player sprites of it, the columns
+   of them of the groups of the four of the detail of high of them and of the two of
+   the detail of the low of them keeping, and R_FlushPlanarWall() the columns kept of
    it handing over to the video of the view, plane by plane of the video of them: of
    the plane of the mask of the video of one of a pass of them of written and of the
-   columns of the wall of them of the plane of it of the pass of them drawn being.
-   The macros of the flush of the two of the headers of them, R_FLUSH_COLUMNS4() and
+   columns of them of the plane of it of the pass of them drawn being.  The macros of
+   the flush of the two of the headers of them, R_FLUSH_COLUMNS4() and
    R_FLUSH_COLUMNS2(), hand the columns kept of the renderer of it over to the view,
-   as the columns kept of the quad of the renderer of the frame of them are. */
+   as the columns kept of the quad of the renderer of the frame of them are,
+   R_DrawSprite of r_things.c handing the columns kept of the sprites over to the view
+   of the sprite of the end of them of, and R_DrawPSprite of it handing the columns
+   kept of the player sprites over to the view of the player sprite of the end of them
+   of. */
 void R_DrawColumnPlanarWall(void);
 void R_FlushPlanarWall(void);
 #endif

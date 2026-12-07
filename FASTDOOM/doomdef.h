@@ -426,6 +426,18 @@ typedef enum
     SPRITE_NORMAL_QUAD,
     SPRITE_FLAT,
     SPRITE_FLATTER,
+    /* the sprites painted plane by plane of the video of them, of the modes planar of
+       VGA only: the columns of the sprite are kept by the renderer of them, the groups
+       of the four columns of the detail of high of them and of the two of the detail
+       of the low of them being, and of the plane of the mask of the video of one of a
+       group of them of written and of the columns of the group of them of the plane
+       of it of drawn being, so of the mask of the video of the sprite of the four
+       writes of the port of it of written per sprite instead of of the column of the
+       sprite of one write of it; R_DrawSprite of r_things.c handing the columns kept
+       of them over to the view of the sprite of the end of them of; of the detail of
+       the potato of none being, the renderer of the normal of them of the detail of it
+       taking */
+    SPRITE_FULL_PLANAR,
     NUM_SPRITERENDER
 } spriterender_t;
 
@@ -434,6 +446,18 @@ typedef enum
     PSPRITE_NORMAL,
     PSPRITE_FLAT,
     PSPRITE_FLATTER,
+    /* the player sprites painted plane by plane of the video of them, of the modes
+       planar of VGA only: the columns of the player sprite are kept by the renderer
+       of them, the groups of the four columns of the detail of high of them and of
+       the two of the detail of the low of them being, and of the plane of the mask
+       of the video of one of a group of them of written and of the columns of the
+       group of them of the plane of it of drawn being, so of the mask of the video
+       of the player sprite of the four writes of the port of it of written per player
+       sprite instead of of the column of the player sprite of one write of it;
+       R_DrawPSprite of r_things.c handing the columns kept of them over to the view
+       of the player sprite of the end of them of; of the detail of the potato of
+       none being, the renderer of the normal of them of the detail of it taking */
+    PSPRITE_FULL_PLANAR,
     NUM_PSPRITERENDER
 } pspriterender_t;
 

@@ -1615,8 +1615,10 @@ void D_DoomMain(void)
     M_CheckParmOptionalValue("-flatSprite", &spriteRender, SPRITE_FLAT);
     M_CheckParmOptionalValue("-flatterSprites", &spriteRender, SPRITE_FLATTER);
     M_CheckParmOptionalValue("-quadSprite", &spriteRender, SPRITE_NORMAL_QUAD);
+    M_CheckParmOptionalValue("-planarSprite", &spriteRender, SPRITE_FULL_PLANAR);
     M_CheckParmOptionalValue("-flatPSprite", &pspriteRender, PSPRITE_FLAT);
     M_CheckParmOptionalValue("-flatterPSprites", &pspriteRender, PSPRITE_FLATTER);
+    M_CheckParmOptionalValue("-planarPSprite", &pspriteRender, PSPRITE_FULL_PLANAR);
     M_CheckParmOptionalValue("-flatSky", &skyRender, SKY_FLAT);
     M_CheckParmOptionalValue("-flatSkyRows", &skyRender, SKY_FLAT_ROWS);
     M_CheckParmOptionalValue("-flatInv", &invisibleRender, INVISIBLE_FLAT);
@@ -1666,6 +1668,18 @@ void D_DoomMain(void)
 
 #if defined(MODE_T8025) || defined(MODE_T8050) || defined(MODE_T8043) || defined(MODE_T4025) || defined(MODE_T4050) || defined(MODE_MDA) || defined(MODE_VT100) || defined(MODE_COLOR_MDA)
     noMelt = 1;
+#endif
+
+    /* the option of the full planar of the sprites and of the player sprites of the
+       modes planar of VGA only being, of the file of the config of it or of the
+       command line of it of the modes of the other of them of setting of it being, of
+       the renderers of the normal of them of the mode of it of taking, of the columns
+       kept of none of the renderers of the columns of the other of them of being */
+#if !(defined(MODE_X) || defined(MODE_Y) || defined(MODE_Y_HALF))
+    if (spriteRender == SPRITE_FULL_PLANAR)
+        spriteRender = SPRITE_NORMAL;
+    if (pspriteRender == PSPRITE_FULL_PLANAR)
+        pspriteRender = PSPRITE_NORMAL;
 #endif
 
     // Get benchmark files

@@ -955,18 +955,25 @@ static void R_DrawPlanarMid(void)
 #if defined(USE_COLUMNSPLANAR)
 
 /*
- * The wall renderer of the planes of them of the modes planar of VGA, the option of
- * the FULL PLANAR of the walls of them, R_SetupVGAFuncs of r_main.c choosing it of
- * its own switch of the wall renderer of the details of high and of the low of them.
+ * The renderer of the planes of them of the modes planar of VGA, of the options of
+ * the FULL PLANAR of the walls of them, of the sprites of them and of the player
+ * sprites of them, R_SetupVGAFuncs of r_main.c choosing it of its own switch of the
+ * renderer of the wall of the detail of high of them and of the low of it, and of
+ * its own switch of the renderer of the sprite and of the player sprite of the
+ * detail of high of them and of the low of it.  R_DrawSprite and R_DrawPSprite of
+ * r_things.c hand the columns kept of the sprites and of the player sprites over to
+ * the view of the sprite of the end of them of, and of the frame of the end of the
+ * player sprites of R_RenderPlayerView of r_main.c handing them over of.
  *
- * The renderer of the file of C of it, of no ASM of it, of the columns of the wall of
- * the groups of the four of the detail of high of them and of the two of the detail
- * of the low of them keeping: R_DrawColumnPlanarWall() is the column function of the
- * seg loops of the walls of it, the columns of the wall of the view of them keeping,
- * and R_FlushPlanarWall() the columns kept of the wall of it handing over to the
- * video of the view, plane by plane of the video of them: of the plane of the mask of
- * the video of one of a pass of them of written and of the columns of the wall of
- * them of the plane of it of the pass of them drawn being, the rows of the top to the
+ * The renderer of the file of C of it, of no ASM of it, of the columns of the wall
+ * and of the sprites and of the player sprites of the groups of the four of the
+ * detail of high of them and of the two of the detail of the low of them keeping:
+ * R_DrawColumnPlanarWall() is the column function of the seg loops of the walls of
+ * it and of the sprites and of the player sprites of it, the columns of them of the
+ * view of them keeping, and R_FlushPlanarWall() the columns kept of it handing over
+ * to the video of the view, plane by plane of the video of them: of the plane of the
+ * mask of the video of one of a pass of them of written and of the columns of them
+ * of the plane of it of the pass of them drawn being, the rows of the top to the
  * bottom of every one of them of.
  *
  * Of the bus of the ISA of the 386 and of the 486 of them of the writes of them of of
@@ -991,19 +998,23 @@ static void R_DrawPlanarMid(void)
  * the frame of one write of it of being.
  */
 
-/* The column of the wall kept of the renderer of the planes of them: of the x of it
-   of the view, of the rows of the top and of the bottom of them, of the source of it
-   of the texture, of the table of the light of it, of the position of the texture of
-   the row of the top of it of, and of the step of a row of it of. */
+/* The column of the wall kept of the renderer of the planes of them: of the source of
+   it of the texture, of the table of the light of it, of the position of the texture
+   of the row of the top of it of, of the step of a row of it of, of the byte of the
+   video of the view of the row of the top of it of, and of the rows of the view of
+   it of.  Every one of them of the flush of R_FlushPlanarWall of them of read of
+   being, of the columns kept of the wall of the renderer of them of one of of the
+   position of the texture of the row of the top of it of, of the byte of the video of
+   the view of the row of the top of it of, and of the number of the rows of them of
+   of R_DrawColumnPlanarWall of them of kept of the columns of them of being. */
 typedef struct
 {
     byte *source;
     lighttable_t *map;
+    fixed_t frac;
     fixed_t step;
-    int mid;
-    int top;
-    int bottom;
-    int x;
+    byte *dest;
+    int rows;
 } planarwallcol_t;
 
 /* The number of the columns kept of the wall of the renderer of the planes of them:
@@ -1015,17 +1026,33 @@ typedef struct
    of the full of them of taken being. */
 #define PLANARWALL_COLS 1024
 
-/* the columns kept of the wall of the renderer of the planes of them and the number
-   of them of, R_DrawColumnPlanarWall of them keeping the columns of them and
-   R_FlushPlanarWall of them handing them over to the video of the view. */
-static planarwallcol_t planarwallcols[PLANARWALL_COLS];
-static int planarwallcount;
+/* The number of the columns kept of the wall of one of the phases of them of the
+   renderer of the planes of them: of the 80 of the columns of the view of one of the
+   phases of them of the detail of high of them (of the four of the phases of them of
+   the 320 of the columns of the view being) and of the detail of the low of them (of
+   the two of the phases of them of the 160 of the columns of the view being), of the
+   three of the tiers of a column of them of one of, of the columns of more than them
+   of a group of the posts of the walls kept of masked of the flush of them of the
+   full of them of taken being. */
+#define PLANARWALL_PHASE_COLS (PLANARWALL_COLS / 4)
 
-/* The column function of the renderer of the planes of them: the column asked for
-   joins the columns kept of the wall, of the groups of the four columns of the detail
-   of high of them and of the two of the detail of the low of them the wall of them
-   drawn plane by plane of the video of them when the columns kept are handed over to
-   the view, R_FlushPlanarWall of it of.
+/* the columns kept of the wall of the renderer of the planes of them, of the phases
+   of them of the detail of the frame of them of one of the regions of PLANARWALL_PHASE_COLS
+   of them of the columns of one of the phases of them of kept of, and of the number of
+   them of one of the phases of them of, R_DrawColumnPlanarWall of them keeping the
+   columns of them of the region of the phase of the column of the view of them of and
+   R_FlushPlanarWall of them handing them over to the video of the view, of the phase of
+   them of one of the regions of them of one of of drawn being. */
+static planarwallcol_t planarwallcols[PLANARWALL_COLS];
+static int planarwallcount[4];
+
+/* The column function of the renderer of the planes of them: the column asked for,
+   of the columns of the wall of the seg loops of them and of the columns of the
+   sprites and of the player sprites of the options of the full planar of them of,
+   joins the columns kept of them, of the groups of the four columns of the detail of
+   high of them and of the two of the detail of the low of them them drawn plane by
+   plane of the video of them when the columns kept are handed over to the view,
+   R_FlushPlanarWall of it of.
 
    Of the columns kept of the wall of the full of, of the flush of the macros of the
    two of the headers of them handed over to the video of the view, the columns kept
@@ -1033,14 +1060,28 @@ static int planarwallcount;
    wall of them asked for after the sprites of them being. */
 void R_DrawColumnPlanarWall(void)
 {
-    int n = planarwallcount;
+    int p;
+    int n;
 
     /* of the column of the rows of it none, the seg loops asking for the tiers of a
        seg which are not seen */
     if (dc_yl > dc_yh)
         return;
 
-    if (n >= PLANARWALL_COLS)
+    /* the phase of the column of the view of them of: of the detail of high of them
+       of the four of the phases of them of the column of the view of them of (of the
+       plane of the mask of the video of the column of them of one of of written being),
+       of the detail of the low of them of the two of the phases of them of the column
+       of the view of them of (of the pair of the planes of the mask of the video of the
+       column of them of one of of written being) */
+    if (detailshift == DETAIL_LOW)
+        p = dc_x & 1;
+    else
+        p = dc_x & 3;
+
+    n = planarwallcount[p];
+
+    if (n >= PLANARWALL_PHASE_COLS)
     {
         /* the columns kept of the wall of the full: the columns kept of the frame of
            the two of the renderers of them and the columns kept of the wall of them
@@ -1050,15 +1091,28 @@ void R_DrawColumnPlanarWall(void)
         n = 0;
     }
 
-    planarwallcols[n].source = dc_source;
-    planarwallcols[n].map = COL_MAP(dc_colormap);
-    planarwallcols[n].step = dc_iscale;
-    planarwallcols[n].mid = dc_texturemid;
-    planarwallcols[n].top = dc_yl;
-    planarwallcols[n].bottom = dc_yh;
-    planarwallcols[n].x = dc_x;
+    {
+        planarwallcol_t *col = planarwallcols + p * PLANARWALL_PHASE_COLS + n;
 
-    planarwallcount = n + 1;
+        /* of the column of the flush of them of read of being: of the source of it of
+           the texture, of the table of the light of it, of the position of the texture
+           of the row of the top of it of seeded of (of the rows of the top of it of
+           less of the center of the view of them of multiplied of the step of a row of
+           it of being), of the step of a row of it of, of the byte of the video of the
+           view of the row of the top of it of (of the row of the view of it of the
+           ylookup of them of read of being and of the column of the view of it of
+           shifted of the shift of the detail of them of being), and of the rows of the
+           view of it of */
+        col->source = dc_source;
+        col->map = COL_MAP(dc_colormap);
+        col->frac = COL_SEEDAT(dc_texturemid, dc_yl, dc_iscale);
+        col->step = COL_STEP(dc_iscale);
+        col->dest = COL_ROW(dc_yl)
+                  + COL_COL(dc_x, (detailshift == DETAIL_LOW) ? 1 : 2);
+        col->rows = dc_yh - dc_yl + 1;
+    }
+
+    planarwallcount[p] = n + 1;
 }
 
 /* The columns kept of the wall handed over to the video of the view, plane by plane of
@@ -1070,21 +1124,28 @@ void R_DrawColumnPlanarWall(void)
    of them of, the columns of the wall of the groups of the four columns of the detail
    of high of them and of the two of the detail of the low of them divided being, of the
    column of a group of the pass of the column of the view of the number of the group of
-   it of of the pass of them drawn of. */
+   it of of the pass of them drawn of.
+
+   Of the columns kept of the wall of the regions of the phases of them of one of of
+   kept of being by R_DrawColumnPlanarWall of them of: of the pass of one of them of
+   reads of the region of the phase of it of of one of of, of no column of the pass of
+   it of of scan of the columns of the other of the passes of them of none of being, of
+   no column of the phase of the column of the view of it of not of, and of the mask of
+   the planes of the sequence controller of none of the pass of them of of no column of
+   it of kept of being written of. */
 void R_FlushPlanarWall(void)
 {
-    int n = planarwallcount;
-    int shift;
     int planes;
     int passes;
-    int phase;
     int p;
     int i;
 
-    if (!n)
+    /* of the columns kept of the wall of none, of the flush of them of no column of
+       the video of the view of them of written of, of no mask of the planes of the
+       sequence controller of them of written of */
+    if (!planarwallcount[0] && !planarwallcount[1]
+        && !planarwallcount[2] && !planarwallcount[3])
         return;
-
-    planarwallcount = 0;
 
     /* the shape of the renderer of the frame, of the detailshift of the detail of the
        frame of them of: of the detail of high of the four of the passes of them, of the
@@ -1093,48 +1154,43 @@ void R_FlushPlanarWall(void)
        view of the byte of a row of the video of it of of taken being */
     if (detailshift == DETAIL_LOW)
     {
-        shift = 1;
         planes = 2;
+        passes = 2;
     }
     else
     {
-        shift = 2;
         planes = 1;
+        passes = 4;
     }
-
-    passes = 1 << shift;
-    phase = passes - 1;
 
     for (p = 0; p < passes; p++)
     {
-        unsigned int mask = (unsigned int)(((1 << planes) - 1) << (planes * p));
+        const planarwallcol_t *col;
+        int n = planarwallcount[p];
+
+        planarwallcount[p] = 0;
+
+        /* of the columns kept of the phase of the pass of it of none, of the mask of
+           the planes of the sequence controller of none of the pass of them of written
+           of and of the rows of the video of none of them of drawn of */
+        if (!n)
+            continue;
 
         /* the mask of the planes of the sequence controller of the column of the pass
            (p) of them of written, of the one write of the port of it of the pass of
            them being */
-        outp(SC_MASK, (int)mask);
+        outp(SC_MASK, (int)(((1 << planes) - 1) << (planes * p)));
 
-        for (i = 0; i < n; i++)
+        col = planarwallcols + p * PLANARWALL_PHASE_COLS;
+
+        for (i = 0; i < n; i++, col++)
         {
-            const planarwallcol_t *col = planarwallcols + i;
-            const byte *source;
-            const lighttable_t *map;
-            fixed_t frac;
-            fixed_t step;
-            byte *dest;
-            int rows;
-
-            /* of the column of the pass of it not, of the pass of the next one of them
-               of drawn being */
-            if ((col->x & phase) != p)
-                continue;
-
-            source = col->source;
-            map = col->map;
-            frac = COL_SEEDAT(col->mid, col->top, col->step);
-            step = COL_STEP(col->step);
-            dest = COL_ROW(col->top) + COL_COL(col->x, shift);
-            rows = col->bottom - col->top + 1;
+            const byte *source = col->source;
+            const lighttable_t *map = col->map;
+            fixed_t frac = col->frac;
+            fixed_t step = col->step;
+            byte *dest = col->dest;
+            int rows = col->rows;
 
             /* the rows of the top to the bottom of the column, of the texel of the
                texture of the row of it of taken out of the position with the shift of
@@ -1659,8 +1715,12 @@ void R_ResetColumns(void)
     gcount = 0;
     colp = 0;
 #if defined(USE_COLUMNSPLANAR)
-    /* the columns kept of the wall of the renderer of the planes of them dropped */
-    planarwallcount = 0;
+    /* the columns kept of the wall of the renderer of the planes of them dropped,
+       of the regions of the phases of them of one of of */
+    planarwallcount[0] = 0;
+    planarwallcount[1] = 0;
+    planarwallcount[2] = 0;
+    planarwallcount[3] = 0;
 #endif
 }
 

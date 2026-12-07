@@ -1287,12 +1287,14 @@ void M_DrawOptions(void)
 #if defined(MODE_X) || defined(MODE_Y) || defined(MODE_Y_HALF) || defined(USE_BACKBUFFER) || defined(MODE_VBE2_DIRECT) || \
     defined(MODE_T8050) || defined(MODE_T8043) || defined(MODE_T8025) || defined(MODE_MDA) || defined(MODE_VT100) || \
     defined(MODE_T4025) || defined(MODE_T4050) || defined(MODE_COLOR_MDA)
-static char *const renderdetailnames[] = { "FULL", "FLAT", "FLATTER" };
+static char *const renderdetailnames[] = { "FULL", "FLAT", "FLATTER", "FULL PLANAR" };
 /* the sprites of the option of the quad of them of taking of, the one of the
    renderers of the columns kept of the modes planar of them of the walls of the
-   one of the normal of of the one of the next of named of, the visplanes of the
+   one of the normal of of the one of the next of named of, the sprites painted
+   plane by plane of the video of them of the option of the full planar of them of
+   the modes planar of VGA of them of named of being, and the visplanes of the
    sprites of the player of of none taking of */
-static char *const spriterendernames[] = { "FULL", "FULL QUAD", "FLAT", "FLATTER" };
+static char *const spriterendernames[] = { "FULL", "FULL QUAD", "FLAT", "FLATTER", "FULL PLANAR" };
 
 /* the renderers of the columns kept of the modes planar of the four of a group of
    the planes of the one byte of a row of the view of them being, of the option of
@@ -1305,10 +1307,12 @@ static char *const spriterendernames[] = { "FULL", "FULL QUAD", "FLAT", "FLATTER
 #if defined(MODE_X) || defined(MODE_Y) || defined(MODE_Y_HALF)
 #define MAXWALLRENDER (NUM_WALLRENDER - 1)
 #define MAXSPRITERENDER (NUM_SPRITERENDER - 1)
+#define MAXPSPRITERENDER (NUM_PSPRITERENDER - 1)
 #define MAXVISPLANERENDER (NUM_VISPLANESRENDER - 1)
 #else
 #define MAXWALLRENDER WALL_FLATTER_ROWS
 #define MAXSPRITERENDER SPRITE_FLATTER
+#define MAXPSPRITERENDER PSPRITE_FLATTER
 #define MAXVISPLANERENDER VISPLANES_FLATTER
 #endif
 static char *const wallrendernames[] = { "FULL", "FULL QUAD", "FLAT", "FLAT ROWS", "FLATTER", "FLATTER ROWS", "FULL PLANAR" };
@@ -1598,7 +1602,7 @@ void M_ChangeSpriteDetail(int choice)
 
 void M_ChangePSpriteDetail(int choice)
 {
-    M_ChangeStep(choice, &pspriteRender, PSPRITE_NORMAL, NUM_PSPRITERENDER - 1);
+    M_ChangeStep(choice, &pspriteRender, PSPRITE_NORMAL, MAXPSPRITERENDER);
     R_SetViewSize(screenblocks, detailLevel);
 }
 

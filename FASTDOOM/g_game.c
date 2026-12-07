@@ -1689,8 +1689,8 @@ static const char *const detailnames[NUM_DETAIL] = { "high", "low", "potato" };
 
 // Shared by visplanes, walls, sprites and player sprites
 static const char *const visplanerendernames[NUM_VISPLANESRENDER] = { "normal", "normalrows", "flat", "flatter" };
-static const char *const rendernames[NUM_PSPRITERENDER] = { "normal", "flat", "flatter" };
-static const char *const spriterendernames[NUM_SPRITERENDER] = { "normal", "normalquad", "flat", "flatter" };
+static const char *const rendernames[NUM_PSPRITERENDER] = { "normal", "flat", "flatter", "fullplanar" };
+static const char *const spriterendernames[NUM_SPRITERENDER] = { "normal", "normalquad", "flat", "flatter", "fullplanar" };
 static const char *const wallrendernames[NUM_WALLRENDER] = { "normal", "normalquad", "flat", "flatrows", "flatter", "flatterrows", "fullplanar" };
 static const char *const skyrendernames[NUM_SKYRENDER] = { "normal", "flat", "flatrows" };
 

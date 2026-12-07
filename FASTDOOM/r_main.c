@@ -1448,6 +1448,18 @@ static void R_SetupVGAFuncs(void)
                 break;
             }
             break;
+        case SPRITE_FULL_PLANAR:
+            /* the sprites of the columns kept of the renderer of the planes of them
+               of the option of the full planar of them being: of the columns of the
+               sprite of the view of them of the renderer of it kept of, and of the
+               sprite of the end the columns kept handed over to the view of,
+               R_DrawSprite of r_things.c handing them over of, of the sprite of the
+               nearer one of the view of the sprite of the farther one of the view
+               over drawn of, and of the mask of the video of the sprite of the four
+               writes of the port of it of written per sprite of the plane of them of
+               instead of of the column of the sprite of one write of it */
+            spritefunc = basespritefunc = R_DrawColumnPlanarWall;
+            break;
         case SPRITE_FLAT:
         case SPRITE_FLATTER:
             spritefunc = basespritefunc = R_DrawColumnFlat;
@@ -1504,6 +1516,18 @@ static void R_SetupVGAFuncs(void)
                 break;
             }
 #endif
+            break;
+        case PSPRITE_FULL_PLANAR:
+            /* the player sprites of the columns kept of the renderer of the planes of
+               them of the option of the full planar of them being: of the columns of
+               the player sprite of the view of them of the renderer of it kept of, and
+               of the frame of the end the columns kept handed over to the view of,
+               R_RenderPlayerView of r_main.c handing them over of, of the walls of the
+               view of the rows of them over drawn of, and of the mask of the video of
+               the player sprite of the four writes of the port of it of written per
+               player sprite of the plane of them of instead of of the column of the
+               player sprite of one write of it */
+            pspritefunc = basepspritefunc = R_DrawColumnPlanarWall;
             break;
         case PSPRITE_FLAT:
         case PSPRITE_FLATTER:
@@ -1716,6 +1740,18 @@ static void R_SetupVGAFuncs(void)
                 break;
             }
             break;
+        case SPRITE_FULL_PLANAR:
+            /* the sprites of the columns kept of the renderer of the planes of them
+               of the option of the full planar of them being: of the columns of the
+               sprite of the view of them of the renderer of it kept of, and of the
+               sprite of the end the columns kept handed over to the view of,
+               R_DrawSprite of r_things.c handing them over of, of the sprite of the
+               nearer one of the view of the sprite of the farther one of the view
+               over drawn of, and of the mask of the video of the sprite of the two
+               writes of the port of it of written per sprite of the plane of them of
+               instead of of the column of the sprite of one write of it */
+            spritefunc = basespritefunc = R_DrawColumnPlanarWall;
+            break;
         case SPRITE_FLAT:
         case SPRITE_FLATTER:
             spritefunc = basespritefunc = R_DrawColumnFlatLow;
@@ -1772,6 +1808,18 @@ static void R_SetupVGAFuncs(void)
                 break;
             }
 #endif
+            break;
+        case PSPRITE_FULL_PLANAR:
+            /* the player sprites of the columns kept of the renderer of the planes of
+               them of the option of the full planar of them being: of the columns of
+               the player sprite of the view of them of the renderer of it kept of, and
+               of the frame of the end the columns kept handed over to the view of,
+               R_RenderPlayerView of r_main.c handing them over of, of the walls of the
+               view of the rows of them over drawn of, and of the mask of the video of
+               the player sprite of the two writes of the port of it of written per
+               player sprite of the plane of them of instead of of the column of the
+               player sprite of one write of it */
+            pspritefunc = basepspritefunc = R_DrawColumnPlanarWall;
             break;
         case PSPRITE_FLAT:
         case PSPRITE_FLATTER:
@@ -1908,6 +1956,7 @@ static void R_SetupVGAFuncs(void)
             /* the renderer of the columns kept of the detail of the potato of none
                being, the option of the quad of the renderers of the normal of taken */
         case SPRITE_NORMAL_QUAD:
+        case SPRITE_FULL_PLANAR:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:
@@ -1938,6 +1987,7 @@ static void R_SetupVGAFuncs(void)
 
         switch (pspriteRender)
         {
+        case PSPRITE_FULL_PLANAR:
         case PSPRITE_NORMAL:
 #if SCREENHEIGHT == 200 || SCREENHEIGHT == 240
             if (screenblocks >= 10)
@@ -3880,14 +3930,23 @@ static void (*const spriterenderfuncs[NUM_SPRITERENDER])(vissprite_t *vis) =
     R_DrawVisSprite,
     R_DrawVisSprite,
     R_DrawVisSpriteFlat,
-    R_DrawVisSpriteFlatter
+    R_DrawVisSpriteFlatter,
+    /* SPRITE_FULL_PLANAR: the sprite of the columns kept of the renderer of the
+       planes of them of the modes planar of VGA being, the draw of the sprite of the
+       normal of them of, the columns kept of the renderer of it of asked for being */
+    R_DrawVisSprite
 };
 
 static void (*const pspriterenderfuncs[NUM_PSPRITERENDER])(vissprite_t *vis) =
 {
     R_DrawVisPSprite,
     R_DrawVisPSpriteFlat,
-    R_DrawVisPSpriteFlatter
+    R_DrawVisPSpriteFlatter,
+    /* PSPRITE_FULL_PLANAR: the player sprite of the columns kept of the renderer of
+       the planes of them of the modes planar of VGA being, the draw of the player
+       sprite of the normal of them of, the columns kept of the renderer of it of
+       asked for being */
+    R_DrawVisPSprite
 };
 
 void R_ExecuteSetViewSize(void)
