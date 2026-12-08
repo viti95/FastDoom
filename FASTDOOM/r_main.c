@@ -981,7 +981,7 @@ static void R_SetupT4050Funcs(void)
     flatwallspanfunc = R_DrawSpanFlatText4050;
     flatwallcolscale = 1;
 
-    if (skyRender != SKY_FULL)
+    if (skyRender == SKY_FLAT || skyRender == SKY_FLAT_ROWS)
     {
         drawSky = R_DrawSkyFlat;
         skyfunc = R_DrawSkyFlatText4050;
@@ -1082,7 +1082,7 @@ static void R_SetupT4025Funcs(void)
     flatwallspanfunc = R_DrawSpanFlatText4025;
     flatwallcolscale = 1;
 
-    if (skyRender != SKY_FULL)
+    if (skyRender == SKY_FLAT || skyRender == SKY_FLAT_ROWS)
     {
         drawSky = R_DrawSkyFlat;
         skyfunc = R_DrawSkyFlatText4025;
@@ -1182,7 +1182,7 @@ static void R_SetupT8025Funcs(void)
     flatwallspanfunc = R_DrawSpanFlatText8025;
     flatwallcolscale = 1;
 
-    if (skyRender != SKY_FULL)
+    if (skyRender == SKY_FLAT || skyRender == SKY_FLAT_ROWS)
     {
         drawSky = R_DrawSkyFlat;
         skyfunc = R_DrawSkyFlatText8025;
@@ -1309,7 +1309,7 @@ static void R_SetupT8050Funcs(void)
     flatwallspanfunc = R_DrawSpanFlatText8050;
     flatwallcolscale = 1;
 
-    if (skyRender != SKY_FULL)
+    if (skyRender == SKY_FLAT || skyRender == SKY_FLAT_ROWS)
     {
         drawSky = R_DrawSkyFlat;
         skyfunc = R_DrawSkyFlatText8050;
@@ -1355,7 +1355,6 @@ static void R_SetupVGAFuncs(void)
         switch (wallRender)
         {
         case WALL_NORMAL:
-        case WALL_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:
@@ -1365,27 +1364,30 @@ static void R_SetupVGAFuncs(void)
             case AMD_K5:
             case AMD_K6:
             case RISE_MP6:
-                /* the renderer of the columns kept of the walls of of asked for
-                   being, the option of the quad of the walls of it of named of: the
-                   four columns of a group of the four planes of the one byte of a row
-                   of the view of them being, of the one write of a byte of the video
-                   of the mask of the planes of the four of them of named of written,
-                   the renderer of one column of the CPU of them of the fallback of.
-
-                   Of the option of the full of the columns kept of none taking, the
-                   renderer of one column of the CPU of them of taken */
-                if (wallRender == WALL_NORMAL_QUAD)
-                    colfunc = R_CHOOSE_COLUMNS4(R_DrawColumnFastLEA);
-                else
-                    colfunc = R_DrawColumnFastLEA;
+                /* the renderer of the columns kept of the walls of of asked for being,
+                   the renderer of one column of the CPU of them of FastLEA of them of
+                   taken */
+                colfunc = R_DrawColumnFastLEA;
                 break;
             default:
-                if (wallRender == WALL_NORMAL_QUAD)
-                    colfunc = R_CHOOSE_COLUMNS4(R_DrawColumn);
-                else
-                    colfunc = R_DrawColumn;
+                /* the renderer of the columns kept of the walls of of asked for being,
+                   the renderer of one column of the CPU of them of taken */
+                colfunc = R_DrawColumn;
                 break;
             }
+            break;
+        case WALL_NORMAL_QUAD:
+            /* The walls of the quad of the renderer of the planes of them of the
+               option of the full quad of them of: the columns of the wall are kept by
+               the renderer of them, the four columns of the phase of the video of one
+               of them of a group of them of the quad of them of, and R_FlushPlanarWall
+               of them handing over to the video of the view, plane by plane of the
+               video of them, of the stores of 32 bits of the video of one of them the
+               group of them of the quad of them of the detail of high of them of
+               written, and of the bytes of one of them the columns of the group of them
+               of the quad of them of none of them of the detail of the low of them of
+               and of the columns of the end of them of of written */
+            colfunc = R_DrawColumnPlanarQuad;
             break;
         case WALL_FULL_PLANAR:
             /* The walls painted plane by plane of the video of them: the columns of
@@ -1409,7 +1411,6 @@ static void R_SetupVGAFuncs(void)
         switch (spriteRender)
         {
         case SPRITE_NORMAL:
-        case SPRITE_NORMAL_QUAD:
             switch (selectedCPU)
             {
             case UMC_GREEN_486:
@@ -1419,34 +1420,46 @@ static void R_SetupVGAFuncs(void)
             case AMD_K5:
             case AMD_K6:
             case RISE_MP6:
-                /* the renderer of the columns kept of the sprite of of asked for
-                   being, the option of the quad of the sprites of it of named of: of
-                   the sprite the columns of the view of the four of them of asked for,
-                   the four planes of the one byte of a row of the view of them being,
-                   of the one write of a byte of the video of the mask of the planes of
-                   the four of them of named of written, the sprite of one texture of
-                   the columns of them of one step of all of taking.
+                /* the renderer of the columns kept of the sprite of of asked for being,
+                   the renderer of one column of the CPU of them of FastLEA of them of
+                   taken, the sprite of one texture of the columns of them of one step
+                   of all of taking.
 
                    Of the sprite of the end at the columns kept handed over to the view
                    of, of the sprite of the nearer one of the view of the sprite of the
                    farther one of the view over drawn of, and of the patch of the sprite
                    of the cache of the WAD of taken being, the patch of the sprite of
-                   the next of the cache of them of moved of of of.
-
-                   Of the option of the full of the columns kept of none taking, the
-                   renderer of one column of the CPU of them of taken */
-                if (spriteRender == SPRITE_NORMAL_QUAD)
-                    spritefunc = basespritefunc = R_CHOOSE_COLUMNS4(R_DrawColumnFastLEA);
-                else
-                    spritefunc = basespritefunc = R_DrawColumnFastLEA;
+                   the next of the cache of them of moved of of of. */
+                spritefunc = basespritefunc = R_DrawColumnFastLEA;
                 break;
             default:
-                if (spriteRender == SPRITE_NORMAL_QUAD)
-                    spritefunc = basespritefunc = R_CHOOSE_COLUMNS4(R_DrawColumn);
-                else
-                    spritefunc = basespritefunc = R_DrawColumn;
+                /* the renderer of the columns kept of the sprite of of asked for being,
+                   the renderer of one column of the CPU of them of taken, the sprite of
+                   one texture of the columns of them of one step of all of taking.
+
+                   Of the sprite of the end at the columns kept handed over to the view
+                   of, of the sprite of the nearer one of the view of the sprite of the
+                   farther one of the view over drawn of, and of the patch of the sprite
+                   of the cache of the WAD of taken being, the patch of the sprite of
+                   the next of the cache of them of moved of of of. */
+                spritefunc = basespritefunc = R_DrawColumn;
                 break;
             }
+            break;
+        case SPRITE_NORMAL_QUAD:
+            /* The sprites of the quad of the renderer of the planes of them of the
+               option of the full quad of them of: the columns of the sprite are kept by
+               the renderer of them, the four columns of the phase of the video of one
+               of them of a group of them of the quad of them of, and R_FlushPlanarWall
+               of them handing over to the video of the view, plane by plane of the
+               video of them, of the stores of 32 bits of the video of one of them the
+               group of them of the quad of them of the detail of high of them of
+               written, and of the bytes of one of them the columns of the group of them
+               of the quad of them of none of them of the detail of the low of them of
+               and of the columns of the end of them of of written.  Of the sprite of
+               the end the columns kept handed over to the view of, R_DrawSprite of
+               r_things.c handing them over of. */
+            spritefunc = basespritefunc = R_DrawColumnPlanarQuad;
             break;
         case SPRITE_FULL_PLANAR:
             /* the sprites of the columns kept of the renderer of the planes of them
@@ -1466,12 +1479,14 @@ static void R_SetupVGAFuncs(void)
             break;
         }
 
-        /* the option of the quad of none of the walls of the sprites of of asked
-           for being, the renderer of the columns kept of of the frame of the before
-           of dropped of: of the macro of the columns kept of of the frames of the
-           after of none of the columns of them of drawn of */
-        if (wallRender != WALL_NORMAL_QUAD && spriteRender != SPRITE_NORMAL_QUAD)
-            R_RESET_COLUMNS4();
+        /* the columns kept of of the frame of the before of dropped of, of the macro
+           of the columns kept of of the frames of the after of none of the columns of
+           them of drawn of: of the columns kept of the quad of the renderer of the
+           planes of them of the option of the full quad of them of and of the columns
+           kept of the wall of the renderer of them of the option of the full planar of
+           them of dropped of, of the columns kept of the quad of the renderer of the
+           frame of them of none of them of kept of being of */
+        R_RESET_COLUMNS4();
 
         switch (pspriteRender)
         {
@@ -1590,10 +1605,20 @@ static void R_SetupVGAFuncs(void)
         flatwallspanfunc = R_DrawSpanFlat;
         flatwallcolscale = 1;
 
-        if (skyRender != SKY_FULL)
+        if (skyRender == SKY_FLAT || skyRender == SKY_FLAT_ROWS)
         {
             drawSky = R_DrawSkyFlatPlanar;
             skyfunc = R_DrawColumnPlaneFlat;
+        }
+        else if (skyRender == SKY_FULL_QUAD)
+        {
+            drawSky = R_DrawSky;
+            skyfunc = R_DrawColumnPlanarQuad;
+        }
+        else if (skyRender == SKY_FULL_PLANAR)
+        {
+            drawSky = R_DrawSky;
+            skyfunc = R_DrawColumnPlanarWall;
         }
         else
         {
@@ -1862,10 +1887,15 @@ static void R_SetupVGAFuncs(void)
         flatwallspanfunc = R_DrawSpanFlatLow;
         flatwallcolscale = 1;
 
-        if (skyRender != SKY_FULL)
+        if (skyRender == SKY_FLAT || skyRender == SKY_FLAT_ROWS)
         {
             drawSky = R_DrawSkyFlatPlanarLow;
             skyfunc = R_DrawColumnPlaneFlatLow;
+        }
+        else if (skyRender == SKY_FULL_QUAD || skyRender == SKY_FULL_PLANAR)
+        {
+            drawSky = R_DrawSky;
+            skyfunc = R_DrawColumnPlanarWall;
         }
         else
         {
@@ -2071,7 +2101,7 @@ static void R_SetupVGAFuncs(void)
         flatwallspanfunc = R_DrawSpanFlatPotato;
         flatwallcolscale = 1;
 
-        if (skyRender != SKY_FULL)
+        if (skyRender == SKY_FLAT || skyRender == SKY_FLAT_ROWS)
         {
             drawSky = R_DrawSkyFlat;
             skyfunc = R_DrawColumnFlatPotato;
@@ -2376,7 +2406,7 @@ static void R_SetupBackbufferFuncs(void)
         flatwallcolscale = 1;
 #endif
 
-        if (skyRender != SKY_FULL)
+        if (skyRender == SKY_FLAT || skyRender == SKY_FLAT_ROWS)
         {
             drawSky = R_DrawSkyFlat;
             skyfunc = R_DrawColumnBackbufferFlat;
@@ -2691,7 +2721,7 @@ static void R_SetupBackbufferFuncs(void)
         flatwallcolscale = 1;
 #endif
 
-        if (skyRender != SKY_FULL)
+        if (skyRender == SKY_FLAT || skyRender == SKY_FLAT_ROWS)
         {
             drawSky = R_DrawSkyFlat;
             skyfunc = R_DrawColumnLowBackbufferFlat;
@@ -2949,7 +2979,7 @@ static void R_SetupBackbufferFuncs(void)
         flatwallspanfunc = R_DrawSpanFlatPotatoBackbuffer;
         flatwallcolscale = 1;
 
-        if (skyRender != SKY_FULL)
+        if (skyRender == SKY_FLAT || skyRender == SKY_FLAT_ROWS)
         {
             drawSky = R_DrawSkyFlat;
             skyfunc = R_DrawColumnPotatoBackbufferFlat;
@@ -3251,7 +3281,7 @@ static void R_SetupVBE2Funcs(void)
         flatwallspanfunc = R_DrawSpanFlatVBE2;
         flatwallcolscale = 1;
 
-        if (skyRender != SKY_FULL)
+        if (skyRender == SKY_FLAT || skyRender == SKY_FLAT_ROWS)
         {
             drawSky = R_DrawSkyFlat;
             skyfunc = R_DrawColumnVBE2Flat;
@@ -3563,7 +3593,7 @@ static void R_SetupVBE2Funcs(void)
         flatwallspanfunc = R_DrawSpanFlatLowVBE2;
         flatwallcolscale = 1;
 
-        if (skyRender != SKY_FULL)
+        if (skyRender == SKY_FLAT || skyRender == SKY_FLAT_ROWS)
         {
             drawSky = R_DrawSkyFlat;
             skyfunc = R_DrawColumnLowVBE2Flat;
@@ -3823,7 +3853,7 @@ static void R_SetupVBE2Funcs(void)
         flatwallspanfunc = R_DrawSpanFlatPotatoVBE2;
         flatwallcolscale = 1;
 
-        if (skyRender != SKY_FULL)
+        if (skyRender == SKY_FLAT || skyRender == SKY_FLAT_ROWS)
         {
             drawSky = R_DrawSkyFlat;
             skyfunc = R_DrawColumnPotatoVBE2Flat;

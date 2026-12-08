@@ -380,9 +380,14 @@ typedef enum
 typedef enum
 {
     WALL_NORMAL,
-    /* the walls of the columns kept of, of the modes planar of the four of a group
-       of the four planes of the one byte of a row of the view of them being, of the
-       one write of a byte of the video of the pixels of the four of them of drawn */
+    /* the walls of the quad of the renderer of the planes of them: the columns of
+       the wall are kept by the renderer of them, the four columns of the phase of the
+       video of one of them of a group of them of the quad of them of, and the columns
+       kept are handed over to the video of the view, plane by plane of the video of
+       them, of the stores of 32 bits of the video of one of them the group of them of
+       the quad of them of the detail of high of them of written, and of the bytes of
+       one of them the columns of the group of none of them of the quad of them of the
+       detail of the low of them of and of the columns of the end of them of of written */
     WALL_NORMAL_QUAD,
     WALL_FLAT,
     /* the flat walls, painted row by row, one span per row */
@@ -409,20 +414,34 @@ typedef enum
    renderers of of the labels of the case of it of of written */
 
 /* How the sky is drawn: its texture, one flat color drawn column by column,
-   or the same flat color drawn row by row (see R_DrawSkyFlatRows) */
+   or the same flat color drawn row by row (see R_DrawSkyFlatRows), or the
+   texture through the planar column buffer of the VGA planar modes, one
+   column at a time (SKY_FULL_PLANAR) or four at a time with 32-bit stores
+   to VRAM (SKY_FULL_QUAD), see R_DrawColumnPlanarWall and
+   R_DrawColumnPlanarQuad of r_col.c */
 typedef enum
 {
     SKY_FULL,
     SKY_FLAT,
     SKY_FLAT_ROWS,
+    SKY_FULL_QUAD,
+    SKY_FULL_PLANAR,
     NUM_SKYRENDER
 } skyrender_t;
 
 typedef enum
 {
     SPRITE_NORMAL,
-    /* the sprites of the columns kept of, of the modes planar of them of the columns
-       of a group of the planes of the one byte of a row of the view of them being */
+    /* the sprites of the quad of the renderer of the planes of them: the columns of
+       the sprite are kept by the renderer of them, the four columns of the phase of
+       the video of one of them of a group of them of the quad of them of, and the
+       columns kept are handed over to the video of the view, plane by plane of the
+       video of them, of the stores of 32 bits of the video of one of them the group
+       of them of the quad of them of the detail of high of them of written, and of
+       the bytes of one of them the columns of the group of none of them of the quad
+       of them of the detail of the low of them of and of the columns of the end of
+       them of of written; R_DrawSprite of r_things.c handing the columns kept of them
+       over to the view of the sprite of the end of them of */
     SPRITE_NORMAL_QUAD,
     SPRITE_FLAT,
     SPRITE_FLATTER,

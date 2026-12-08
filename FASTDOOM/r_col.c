@@ -1015,6 +1015,7 @@ typedef struct
     fixed_t step;
     byte *dest;
     int rows;
+    int yl;
 } planarwallcol_t;
 
 /* The number of the columns kept of the wall of the renderer of the planes of them:
@@ -1045,6 +1046,14 @@ typedef struct
    them of one of the regions of them of one of of drawn being. */
 static planarwallcol_t planarwallcols[PLANARWALL_COLS];
 static int planarwallcount[4];
+/* of the columns kept of the wall of the quad of the renderer of the planes of them
+   of them of kept of being: of the columns kept of the wall of the quad of them of
+   R_DrawColumnPlanarQuad of them of kept of being, and of the columns kept of the
+   wall of the byte of them of R_DrawColumnPlanarWall of them of kept of being, of the
+   detail of high of them of the stores of 32 bits of the video of one of them of the
+   columns of the quad of them of written of, and of the detail of the low of them of
+   of the bytes of one of them of the columns of them of written of */
+static int planarwallquad;
 
 /* The column function of the renderer of the planes of them: the column asked for,
    of the columns of the wall of the seg loops of them and of the columns of the
@@ -1058,7 +1067,7 @@ static int planarwallcount[4];
    two of the headers of them handed over to the video of the view, the columns kept
    of the quad of the renderer of the frame of them first of being, the columns of the
    wall of them asked for after the sprites of them being. */
-void R_DrawColumnPlanarWall(void)
+static void R_BufferPlanarColumn(void)
 {
     int p;
     int n;
@@ -1110,9 +1119,216 @@ void R_DrawColumnPlanarWall(void)
         col->dest = COL_ROW(dc_yl)
                   + COL_COL(dc_x, (detailshift == DETAIL_LOW) ? 1 : 2);
         col->rows = dc_yh - dc_yl + 1;
+        col->yl = dc_yl;
     }
 
     planarwallcount[p] = n + 1;
+}
+
+/* The column function of the renderer of the planes of them of the option of the full
+   planar of them of: of the columns kept of the wall of the renderer of them of,
+   R_FlushPlanarWall of them handing over to the video of the view, plane by plane of
+   the video of them, of the bytes of one of them of the columns of them of the video
+   of them of written of. */
+void R_DrawColumnPlanarWall(void)
+{
+    planarwallquad = 0;
+    R_BufferPlanarColumn();
+}
+
+/* The column function of the renderer of the planes of them of the option of the full
+   quad of them of: of the columns kept of the wall of the renderer of them of, of the
+   quad of the columns of them of the phase of one of them of kept of being, and of
+   R_FlushPlanarWall of them handing over to the video of the view, plane by plane of
+   the video of them, of the stores of 32 bits of the video of one of them of the four
+   columns of the quad of them of the detail of high of them of, and of the bytes of
+   one of them of the columns of the quad of them of none of them of the detail of the
+   low of them of and of the columns of the quad of them of none of them of the group
+   of them of written of. */
+void R_DrawColumnPlanarQuad(void)
+{
+    planarwallquad = 1;
+    R_BufferPlanarColumn();
+}
+
+/* of the rows of the column of the renderer of the planes of them of one of them of the video of the view, of the
+   byte of one of them of the columns of them of written of, of the row of the start of them of and of the number of
+   the rows of them of: of the position of the texture of the row of the start of it of seeded of (of the position of
+   the texture of the row of the top of it of of added of the number of the rows of the top of it of of less of the row
+   of the start of it of multiplied of the step of a row of it of being), of the byte of the video of the view of the
+   row of the start of it of, and of the rows of the top to the bottom of them of them of written of of the column of
+   it of, of the texel of the texture of the row of it of taken out of the position with the shift of the seven bits
+   which are not signed, of the pixel of the light table of the texel of it of */
+static void R_PutPlanarColRows(const planarwallcol_t *col, int rowstart, int rows)
+{
+    const byte *source = col->source;
+    const lighttable_t *map = col->map;
+    fixed_t frac = col->frac + (rowstart - col->yl) * col->step;
+    byte *dest = col->dest + (rowstart - col->yl) * COL_STRIDE;
+
+    do
+    {
+        *dest = map[source[COL_TEXEL(frac)]];
+        frac += col->step;
+        dest += COL_STRIDE;
+    } while (--rows);
+}
+
+/* The columns kept of the quad of the renderer of the planes of them handed over to the video of the view, of the
+   four columns of the phase of them of one of a group of them of the quad of them of the four bytes of the addresses
+   of the video of one of them of the plane of them of the mask of written of with one store of 32 bits of the video of
+   one of them: of the rows of the common of them of the four of them of them of the stores of 32 bits of them of of
+   written of, and of the rows of the caps of the bottom of them and of the caps of the top of them of each of the
+   columns of the group of none of them of the common of them of of the bytes of one of them of the columns of them of
+   written of of.
+
+   Of the addresses of the video of the row of zero of them of the next of them of the quad of them of consecutive of
+   them of read of being, of none of the row of the top of it of them of the columns of the quad of them of them of
+   read of being: of the byte of the video of the view of the row of the top of it of of less of the row of the top of
+   it of multiplied of the stride of the rows of the view of them of being, of the group of the quad of them of of the
+   rows of the common of them of none of of, and of the columns of the bytes of one of them of the columns of them of
+   written of of.  Of the byte of the video of the view of the row of them of a column of one of them of the row of the
+   top of it of them of is of the row of zero of it of of added of the row of the top of it of multiplied of the stride
+   of the rows of them of of, of none of the row of the top of it of them of, so of the four columns of the quad of them
+   of of the phase of one of them of them of the addresses of the video of the row of zero of them of consecutive of of
+   them of the group of them of the quad of them of of none of the row of the top of it of them of them of read of
+   being, and of the rows of the common of them of the four of them of them of the stores of 32 bits of them of of
+   written of of none of the caps of them of.
+
+   Of the columns kept of the quad of the renderer of the planes of them of them of read of being by
+   R_DrawColumnPlanarQuad of them of, and R_FlushPlanarWall of it of calling of it of them of the detail of high of
+   them of of being. */
+static void R_FlushPlanarQuad(const planarwallcol_t *col, int n)
+{
+    int i;
+
+    i = 0;
+
+    while (i < n)
+    {
+        /* of the four columns of the group of the quad of them of the phase of one of them of, of the row of the top
+           of it of each of the columns of them of, of the row of the end of it of each of them of (of the row of the
+           top of it of added of the number of the rows of it of less of one of being), of the row of the start of the
+           common of them of the four of them of them of (of the row of the top of the greatest of them of them of) and
+           of the row of the end of the common of them of it of (of the row of the end of the least of them of them of
+           of less of one of being) */
+        if (i + 3 < n)
+        {
+            const planarwallcol_t *c0 = col + i;
+            const planarwallcol_t *c1 = col + i + 1;
+            const planarwallcol_t *c2 = col + i + 2;
+            const planarwallcol_t *c3 = col + i + 3;
+            int yl0 = c0->yl;
+            int yl1 = c1->yl;
+            int yl2 = c2->yl;
+            int yl3 = c3->yl;
+            int ye0 = yl0 + c0->rows;
+            int ye1 = yl1 + c1->rows;
+            int ye2 = yl2 + c2->rows;
+            int ye3 = yl3 + c3->rows;
+            int rstart = yl0;
+            int rend = ye0 - 1;
+
+            if (yl1 > rstart)
+                rstart = yl1;
+            if (yl2 > rstart)
+                rstart = yl2;
+            if (yl3 > rstart)
+                rstart = yl3;
+            if (ye1 - 1 < rend)
+                rend = ye1 - 1;
+            if (ye2 - 1 < rend)
+                rend = ye2 - 1;
+            if (ye3 - 1 < rend)
+                rend = ye3 - 1;
+
+            /* of the addresses of the video of the row of zero of them of the next of them of the quad of them of
+               consecutive of, of the address of the video of the row of zero of them of the quad of them of them of the
+               four of aligned of, and of the rows of the common of them of none of of: of the store of 32 bits of the
+               video of one of them of the four bytes of them of of written of */
+            if (rend >= rstart
+                && (c1->dest - yl1 * COL_STRIDE) == (c0->dest - yl0 * COL_STRIDE) + 1
+                && (c2->dest - yl2 * COL_STRIDE) == (c0->dest - yl0 * COL_STRIDE) + 2
+                && (c3->dest - yl3 * COL_STRIDE) == (c0->dest - yl0 * COL_STRIDE) + 3
+                && !((unsigned long)(c0->dest - yl0 * COL_STRIDE) & 3UL))
+            {
+                const byte *source0 = c0->source;
+                const byte *source1 = c1->source;
+                const byte *source2 = c2->source;
+                const byte *source3 = c3->source;
+                const lighttable_t *map0 = c0->map;
+                const lighttable_t *map1 = c1->map;
+                const lighttable_t *map2 = c2->map;
+                const lighttable_t *map3 = c3->map;
+                fixed_t step0 = c0->step;
+                fixed_t step1 = c1->step;
+                fixed_t step2 = c2->step;
+                fixed_t step3 = c3->step;
+                byte *dest = c0->dest + (rstart - yl0) * COL_STRIDE;
+                fixed_t frac0 = c0->frac + (rstart - yl0) * step0;
+                fixed_t frac1 = c1->frac + (rstart - yl1) * step1;
+                fixed_t frac2 = c2->frac + (rstart - yl2) * step2;
+                fixed_t frac3 = c3->frac + (rstart - yl3) * step3;
+                int rows = rend - rstart + 1;
+
+                /* the rows of the common of them of the top to the bottom of them of the quad of them of the group of
+                   them, of the texel of the texture of the column of one of them of the row of it of taken out of the
+                   position with the shift of the seven bits which are not signed, of the pixel of the light table of
+                   the texel of it them of the four bytes of the quad of them of combined of (of the byte of the column
+                   of the next of them of shifted of the eight bits of them of being) of the store of 32 bits of the
+                   video of one of them of written of, of the stride of the rows of the view of next to them of added
+                   being, and of the position of the texture of the row of the next of them of them of the four columns
+                   of them of advanced being */
+                do
+                {
+                    *(unsigned int *)dest =
+                        (unsigned int)map0[source0[COL_TEXEL(frac0)]]
+                        | ((unsigned int)map1[source1[COL_TEXEL(frac1)]] << 8)
+                        | ((unsigned int)map2[source2[COL_TEXEL(frac2)]] << 16)
+                        | ((unsigned int)map3[source3[COL_TEXEL(frac3)]] << 24);
+                    dest += COL_STRIDE;
+                    frac0 += step0;
+                    frac1 += step1;
+                    frac2 += step2;
+                    frac3 += step3;
+                } while (--rows);
+
+                /* of the rows of the caps of the bottom of them of each of the columns of the quad of them of none of
+                   them of the common of them of of the bytes of one of them of the columns of them of written of of,
+                   of the rows of the top of it of it of less of the row of the start of the common of them of */
+                if (yl0 < rstart)
+                    R_PutPlanarColRows(c0, yl0, rstart - yl0);
+                if (yl1 < rstart)
+                    R_PutPlanarColRows(c1, yl1, rstart - yl1);
+                if (yl2 < rstart)
+                    R_PutPlanarColRows(c2, yl2, rstart - yl2);
+                if (yl3 < rstart)
+                    R_PutPlanarColRows(c3, yl3, rstart - yl3);
+
+                /* of the rows of the caps of the top of them of each of the columns of the quad of them of none of them
+                   of the common of them of of the bytes of one of them of the columns of them of written of of, of the
+                   rows of the end of the common of them of of added of one of them of to the row of the end of it of
+                   each of them of */
+                if (ye0 > rend + 1)
+                    R_PutPlanarColRows(c0, rend + 1, ye0 - (rend + 1));
+                if (ye1 > rend + 1)
+                    R_PutPlanarColRows(c1, rend + 1, ye1 - (rend + 1));
+                if (ye2 > rend + 1)
+                    R_PutPlanarColRows(c2, rend + 1, ye2 - (rend + 1));
+                if (ye3 > rend + 1)
+                    R_PutPlanarColRows(c3, rend + 1, ye3 - (rend + 1));
+
+                i += 4;
+                continue;
+            }
+        }
+
+        /* of the column of the bytes of one of them of the video of them of written of, of the group of the quad of
+           none of them of them of */
+        R_PutPlanarColRows(col + i, col[i].yl, col[i].rows);
+
+        i += 1;
+    }
 }
 
 /* The columns kept of the wall handed over to the video of the view, plane by plane of
@@ -1183,26 +1399,38 @@ void R_FlushPlanarWall(void)
 
         col = planarwallcols + p * PLANARWALL_PHASE_COLS;
 
-        for (i = 0; i < n; i++, col++)
+        if (planarwallquad && detailshift == DETAIL_HIGH)
         {
-            const byte *source = col->source;
-            const lighttable_t *map = col->map;
-            fixed_t frac = col->frac;
-            fixed_t step = col->step;
-            byte *dest = col->dest;
-            int rows = col->rows;
-
-            /* the rows of the top to the bottom of the column, of the texel of the
-               texture of the row of it of taken out of the position with the shift of
-               the seven bits which are not signed, of the pixel of the light table of
-               the texel of it of written of the byte of the video of one of of, of the
-               stride of the rows of the view of next to them of added being */
-            do
+            /* the columns kept of the quad of the renderer of the planes of them
+               handed over to the video of the view, of the stores of 32 bits of the
+               video of one of them of the four columns of the phase of them of one of
+               a group of them of the quad of them of */
+            R_FlushPlanarQuad(col, n);
+        }
+        else
+        {
+            for (i = 0; i < n; i++, col++)
             {
-                *dest = map[source[COL_TEXEL(frac)]];
-                frac += step;
-                dest += COL_STRIDE;
-            } while (--rows);
+                const byte *source = col->source;
+                const lighttable_t *map = col->map;
+                fixed_t frac = col->frac;
+                fixed_t step = col->step;
+                byte *dest = col->dest;
+                int rows = col->rows;
+
+                /* the rows of the top to the bottom of the column, of the texel of the
+                   texture of the row of it of taken out of the position with the shift
+                   of the seven bits which are not signed, of the pixel of the light
+                   table of the texel of it of written of the byte of the video of one of
+                   of, of the stride of the rows of the view of next to them of added
+                   being */
+                do
+                {
+                    *dest = map[source[COL_TEXEL(frac)]];
+                    frac += step;
+                    dest += COL_STRIDE;
+                } while (--rows);
+            }
         }
     }
 
@@ -1721,6 +1949,7 @@ void R_ResetColumns(void)
     planarwallcount[1] = 0;
     planarwallcount[2] = 0;
     planarwallcount[3] = 0;
+    planarwallquad = 0;
 #endif
 }
 

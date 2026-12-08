@@ -1692,7 +1692,7 @@ static const char *const visplanerendernames[NUM_VISPLANESRENDER] = { "normal", 
 static const char *const rendernames[NUM_PSPRITERENDER] = { "normal", "flat", "flatter", "fullplanar" };
 static const char *const spriterendernames[NUM_SPRITERENDER] = { "normal", "normalquad", "flat", "flatter", "fullplanar" };
 static const char *const wallrendernames[NUM_WALLRENDER] = { "normal", "normalquad", "flat", "flatrows", "flatter", "flatterrows", "fullplanar" };
-static const char *const skyrendernames[NUM_SKYRENDER] = { "normal", "flat", "flatrows" };
+static const char *const skyrendernames[NUM_SKYRENDER] = { "normal", "flat", "flatrows", "fullquad", "fullplanar" };
 
 static const char *const invisiblenames[NUM_INVISIBLERENDER] =
 {

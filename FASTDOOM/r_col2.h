@@ -139,6 +139,16 @@ void R_ResetColumns(void);
    kept of the player sprites over to the view of the player sprite of the end of them
    of. */
 void R_DrawColumnPlanarWall(void);
+/* The column function of the renderer of the planes of them of the option of the full
+   quad of them of: of the columns kept of the wall of the renderer of them of the
+   quad of the columns of them of the phase of one of them of kept of being, and of
+   R_FlushPlanarWall of them handing over to the video of the view, plane by plane of
+   the video of them, of the stores of 32 bits of the video of one of them of the four
+   columns of the phase of them of one of a group of them of the quad of them of the
+   detail of high of them of, and of the bytes of one of them of the columns of the
+   quad of them of none of them of the detail of the low of them of and of the columns
+   of the quad of them of none of them of the group of them of written of. */
+void R_DrawColumnPlanarQuad(void);
 void R_FlushPlanarWall(void);
 #endif
 

@@ -1309,15 +1309,17 @@ static char *const spriterendernames[] = { "FULL", "FULL QUAD", "FLAT", "FLATTER
 #define MAXSPRITERENDER (NUM_SPRITERENDER - 1)
 #define MAXPSPRITERENDER (NUM_PSPRITERENDER - 1)
 #define MAXVISPLANERENDER (NUM_VISPLANESRENDER - 1)
+#define MAXSKYRENDER (NUM_SKYRENDER - 1)
 #else
 #define MAXWALLRENDER WALL_FLATTER_ROWS
 #define MAXSPRITERENDER SPRITE_FLATTER
 #define MAXPSPRITERENDER PSPRITE_FLATTER
 #define MAXVISPLANERENDER VISPLANES_FLATTER
+#define MAXSKYRENDER SKY_FLAT_ROWS
 #endif
 static char *const wallrendernames[] = { "FULL", "FULL QUAD", "FLAT", "FLAT ROWS", "FLATTER", "FLATTER ROWS", "FULL PLANAR" };
 static char *const visplanerendernames[] = { "FULL", "FULL ROWS", "FLAT", "FLATTER" };
-static char *const skynames[] = { "FULL", "FLAT", "FLAT ROWS" };
+static char *const skynames[] = { "FULL", "FLAT", "FLAT ROWS", "FULL QUAD", "FULL PLANAR" };
 static char *const detaillevelnames[] = { "HIGH", "LOW", "POTATO" };
 static char *const invisiblenames[] = { "FUZZY", "FLAT", "FLAT SATURN", "SATURN", "TRANSLUCENT" };
 static char *const fpsnames[] = { "OFF", "SCREEN", "DEBUG CARD 2N", "DEBUG CARD 4N", "SCREEN + DC2N", "SCREEN + DC4N" };
@@ -1643,7 +1645,7 @@ void M_ChangeVsync(int choice)
 
 void M_ChangeSkyDetail(int choice)
 {
-    M_ChangeStep(choice, &skyRender, SKY_FULL, NUM_SKYRENDER - 1);
+    M_ChangeStep(choice, &skyRender, SKY_FULL, MAXSKYRENDER);
 
     R_SetViewSize(screenblocks, detailLevel);
 }

@@ -142,6 +142,8 @@ const opt_t opts[NUMOPTS] = {
     { "-quadSprite",   "4-plane sprites (planar VGA modes)" },
     { "-planarSprite", "Plane-by-plane sprites (planar VGA modes)" },
     { "-planarPSprite", "Plane-by-plane weapon sprites (planar VGA modes)" },
+    { "-quadSky",     "4-plane sky (planar VGA modes)" },
+    { "-planarSky",   "Plane-by-plane sky (planar VGA modes)" },
     { "-spanRows",     "Floors and ceilings row by row (planar VGA modes)" }
 };
 

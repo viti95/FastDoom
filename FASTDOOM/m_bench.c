@@ -169,6 +169,10 @@ void M_ChangeValueFile(unsigned int position, char *token)
             skyRender = SKY_FLAT;
         if (M_CheckValue(token, "flatrows"))
             skyRender = SKY_FLAT_ROWS;
+        if (M_CheckValue(token, "fullquad"))
+            skyRender = SKY_FULL_QUAD;
+        if (M_CheckValue(token, "fullplanar"))
+            skyRender = SKY_FULL_PLANAR;
 
         R_SetViewSize(screenblocks, detailLevel);
         break;

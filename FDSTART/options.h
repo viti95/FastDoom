@@ -20,7 +20,7 @@ typedef struct {
 
 /* The available options (defined in options.c): NUMOPTS is the number of
    entries of opts[]. */
-#define NUMOPTS 106
+#define NUMOPTS 108
 
 extern const opt_t opts[NUMOPTS];
 

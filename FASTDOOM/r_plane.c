@@ -1643,6 +1643,13 @@ void R_DrawSky(visplane_t *pl)
 
         skyfunc();
     }
+
+    /* the columns kept of the sky of the plane of them are handed over to the
+       video of the view at the end of it: the last patch of them does not cross
+       a boundary of the lumps of the texture, and so the check above does not
+       flush it, and R_FlushPlanarWall of them handing over to the video here */
+    R_FLUSH_COLUMNS4();
+    R_FLUSH_COLUMNS2();
 }
 
 void R_DrawSkyFlatPlanar(visplane_t *pl)
