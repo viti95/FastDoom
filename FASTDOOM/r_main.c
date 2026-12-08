@@ -1050,11 +1050,11 @@ static void R_SetupT4025Funcs(void)
 
     switch (pspriteRender)
     {
-    case SPRITE_NORMAL:
+    case PSPRITE_NORMAL:
         pspritefunc = basepspritefunc = R_DrawColumnText4025;
         break;
-    case SPRITE_FLAT:
-    case SPRITE_FLATTER:
+    case PSPRITE_FLAT:
+    case PSPRITE_FLATTER:
         pspritefunc = basepspritefunc = R_DrawColumnText4025Flat;
         break;
     }
@@ -1150,11 +1150,11 @@ static void R_SetupT8025Funcs(void)
 
     switch (pspriteRender)
     {
-    case SPRITE_NORMAL:
+    case PSPRITE_NORMAL:
         pspritefunc = basepspritefunc = R_DrawColumnText8025;
         break;
-    case SPRITE_FLAT:
-    case SPRITE_FLATTER:
+    case PSPRITE_FLAT:
+    case PSPRITE_FLATTER:
         pspritefunc = basepspritefunc = R_DrawColumnText8025Flat;
         break;
     }

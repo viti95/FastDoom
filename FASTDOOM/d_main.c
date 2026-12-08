@@ -1672,13 +1672,15 @@ void D_DoomMain(void)
     noMelt = 1;
 #endif
 
-    /* the option of the full planar of the sprites and of the player sprites and of
-       the full quad and of the full planar of the sky of the modes planar of VGA only
-       being, of the file of the config of it or of the command line of it of the modes
-       of the other of them of setting of it being, of the renderers of the normal of
-       them of the mode of it of taking, of the columns kept of none of the renderers
-       of the columns of the other of them of being */
+    /* the option of the full planar of the walls of them and of the sprites and of the
+       player sprites and of the full quad and of the full planar of the sky of the modes
+       planar of VGA only being, of the file of the config of it or of the command line of
+       it of the modes of the other of them of setting of it being, of the renderers of the
+       normal of them of the mode of it of taking, of the columns kept of none of the
+       renderers of the columns of the other of them of being */
 #if !(defined(MODE_X) || defined(MODE_Y) || defined(MODE_Y_HALF))
+    if (wallRender == WALL_FULL_PLANAR)
+        wallRender = WALL_NORMAL;
     if (spriteRender == SPRITE_FULL_PLANAR)
         spriteRender = SPRITE_NORMAL;
     if (pspriteRender == PSPRITE_FULL_PLANAR)
