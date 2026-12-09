@@ -368,9 +368,8 @@ typedef enum
 typedef enum
 {
     VISPLANES_NORMAL,
-    /* the textured visplanes of the planar modes painted row by row, one
-       plane of the video at a time, to write the mask of the video with
-       the OUT instruction as rare as possible */
+    /* Textured visplanes in the planar modes, painted row by row, one video
+       plane at a time, to keep the OUT (SC_MASK) writes as rare as possible */
     VISPLANES_NORMAL_ROWS,
     VISPLANES_FLAT,
     VISPLANES_FLATTER,
@@ -380,45 +379,34 @@ typedef enum
 typedef enum
 {
     WALL_NORMAL,
-    /* the walls of the quad of the renderer of the planes of them: the columns of
-       the wall are kept by the renderer of them, the four columns of the phase of the
-       video of one of them of a group of them of the quad of them of, and the columns
-       kept are handed over to the video of the view, plane by plane of the video of
-       them, of the stores of 32 bits of the video of one of them the group of them of
-       the quad of them of the detail of high of them of written, and of the bytes of
-       one of them the columns of the group of none of them of the quad of them of the
-       detail of the low of them of and of the columns of the end of them of of written */
+    /* FULL QUAD walls: columns buffered by phase, written with 32-bit stores
+       one plane per pass; unaligned columns fall back to byte stores */
     WALL_NORMAL_QUAD,
     WALL_FLAT,
     /* the flat walls, painted row by row, one span per row */
     WALL_FLAT_ROWS,
     WALL_FLATTER,
     WALL_FLATTER_ROWS,
-    /* the walls painted plane by plane of the video of them, of the modes planar of
-       VGA only: the columns of the wall are kept by the renderer of them, the groups
-       of the four columns of the detail of high of them and of the two of the detail
-       of the low of them being, and of the plane of the mask of the video of one of a
-       group of them of written and of the columns of the group of them of the plane
-       of it of drawn being, so of the mask of the video of the wall of the four writes
-       of the port of it of written per wall instead of of the column of the wall of one
-       write of it; of the detail of the potato of none being, the renderer of the
-       normal of them of the detail of it taking */
+    /* Walls painted plane by plane in video memory, VGA planar modes only: the
+       wall's columns are kept by the renderer and flushed naming the video plane
+       mask once per phase, so the wall's SC_MASK port is written four times per
+       wall at DETAIL_HIGH and twice at DETAIL_LOW instead of once per wall
+       column; at DETAIL_POTATO the normal renderer for that detail is used */
     WALL_FULL_PLANAR,
     NUM_WALLRENDER
 } wallrender_t;
 
-/* the walls of the columns kept of the seg loops of the walls of the normal of
-   taking, and the walls painted row by row the seg loops of the matching flat walls
-   of, R_SetupFlatWall of r_flatwall.c of the rows of them on turning, so every mode
-   of the one of the before of it of the seg loops of taking, of the switches of the
-   renderers of of the labels of the case of it of of written */
+/* The wall seg loops take the kept-columns walls of the NORMAL mode, and the
+   matching flat walls are painted row by row in their seg loops, with
+   R_SetupFlatWall in r_flatwall.c turning their rows on; the renderer each seg
+   loop takes is selected by the switch over the wallrender_t case labels */
 
 /* How the sky is drawn: its texture, one flat color drawn column by column,
    or the same flat color drawn row by row (see R_DrawSkyFlatRows), or the
    texture through the planar column buffer of the VGA planar modes, one
    column at a time (SKY_FULL_PLANAR) or four at a time with 32-bit stores
-   to VRAM (SKY_FULL_QUAD), see R_DrawColumnPlanarWall and
-   R_DrawColumnPlanarQuad of r_col.c */
+   to VRAM, one plane per store (SKY_FULL_QUAD), see R_DrawColumnPlanarWall
+   and R_DrawColumnPlanarQuad of r_col.c */
 typedef enum
 {
     SKY_FULL,
@@ -432,30 +420,19 @@ typedef enum
 typedef enum
 {
     SPRITE_NORMAL,
-    /* the sprites of the quad of the renderer of the planes of them: the columns of
-       the sprite are kept by the renderer of them, the four columns of the phase of
-       the video of one of them of a group of them of the quad of them of, and the
-       columns kept are handed over to the video of the view, plane by plane of the
-       video of them, of the stores of 32 bits of the video of one of them the group
-       of them of the quad of them of the detail of high of them of written, and of
-       the bytes of one of them the columns of the group of none of them of the quad
-       of them of the detail of the low of them of and of the columns of the end of
-       them of of written; R_DrawSprite of r_things.c handing the columns kept of them
-       over to the view of the sprite of the end of them of */
+    /* FULL QUAD sprites: columns buffered by phase, written with 32-bit stores
+       one plane per pass; R_DrawSprite of r_things.c flushes at the end of
+       every sprite */
     SPRITE_NORMAL_QUAD,
     SPRITE_FLAT,
     SPRITE_FLATTER,
-    /* the sprites painted plane by plane of the video of them, of the modes planar of
-       VGA only: the columns of the sprite are kept by the renderer of them, the groups
-       of the four columns of the detail of high of them and of the two of the detail
-       of the low of them being, and of the plane of the mask of the video of one of a
-       group of them of written and of the columns of the group of them of the plane
-       of it of drawn being, so of the mask of the video of the sprite of the four
-       writes of the port of it of written per sprite instead of of the column of the
-       sprite of one write of it; R_DrawSprite of r_things.c handing the columns kept
-       of them over to the view of the sprite of the end of them of; of the detail of
-       the potato of none being, the renderer of the normal of them of the detail of it
-       taking */
+    /* Sprites painted plane by plane in video memory, VGA planar modes only: the
+       sprite's columns are kept by the renderer and flushed naming the video plane
+       mask once per phase, so the sprite's SC_MASK port is written four times per
+       sprite at DETAIL_HIGH and twice at DETAIL_LOW instead of once per sprite
+       column; R_DrawSprite in r_things.c hands the kept columns to the view at the
+       end of the sprite; at DETAIL_POTATO the normal renderer for that detail is
+       used */
     SPRITE_FULL_PLANAR,
     NUM_SPRITERENDER
 } spriterender_t;
@@ -465,17 +442,13 @@ typedef enum
     PSPRITE_NORMAL,
     PSPRITE_FLAT,
     PSPRITE_FLATTER,
-    /* the player sprites painted plane by plane of the video of them, of the modes
-       planar of VGA only: the columns of the player sprite are kept by the renderer
-       of them, the groups of the four columns of the detail of high of them and of
-       the two of the detail of the low of them being, and of the plane of the mask
-       of the video of one of a group of them of written and of the columns of the
-       group of them of the plane of it of drawn being, so of the mask of the video
-       of the player sprite of the four writes of the port of it of written per player
-       sprite instead of of the column of the player sprite of one write of it;
-       R_DrawPSprite of r_things.c handing the columns kept of them over to the view
-       of the player sprite of the end of them of; of the detail of the potato of
-       none being, the renderer of the normal of them of the detail of it taking */
+    /* Player sprites painted plane by plane in video memory, VGA planar modes
+       only: the player sprite's columns are kept by the renderer and flushed
+       naming the video plane mask once per phase, so the player sprite's SC_MASK
+       port is written four times per player sprite at DETAIL_HIGH and twice at
+       DETAIL_LOW instead of once per player sprite column; R_DrawPSprite in
+       r_things.c hands the kept columns to the view at the end of the player
+       sprite; at DETAIL_POTATO the normal renderer for that detail is used */
     PSPRITE_FULL_PLANAR,
     NUM_PSPRITERENDER
 } pspriterender_t;

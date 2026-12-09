@@ -1364,40 +1364,27 @@ static void R_SetupVGAFuncs(void)
             case AMD_K5:
             case AMD_K6:
             case RISE_MP6:
-                /* the renderer of the columns kept of the walls of of asked for being,
-                   the renderer of one column of the CPU of them of FastLEA of them of
-                   taken */
+                /* Renderer for the kept wall columns asked for here: the CPU's
+                   FastLEA single-column renderer */
                 colfunc = R_DrawColumnFastLEA;
                 break;
             default:
-                /* the renderer of the columns kept of the walls of of asked for being,
-                   the renderer of one column of the CPU of them of taken */
+                /* Renderer for the kept wall columns asked for here: the CPU's
+                   single-column renderer */
                 colfunc = R_DrawColumn;
                 break;
             }
             break;
         case WALL_NORMAL_QUAD:
-            /* The walls of the quad of the renderer of the planes of them of the
-               option of the full quad of them of: the columns of the wall are kept by
-               the renderer of them, the four columns of the phase of the video of one
-               of them of a group of them of the quad of them of, and R_FlushPlanarWall
-               of them handing over to the video of the view, plane by plane of the
-               video of them, of the stores of 32 bits of the video of one of them the
-               group of them of the quad of them of the detail of high of them of
-               written, and of the bytes of one of them the columns of the group of them
-               of the quad of them of none of them of the detail of the low of them of
-               and of the columns of the end of them of of written */
+            /* FULL QUAD walls: 32-bit stores, one plane per pass */
             colfunc = R_DrawColumnPlanarQuad;
             break;
         case WALL_FULL_PLANAR:
-            /* The walls painted plane by plane of the video of them: the columns of
-               the wall are kept by the renderer of them, the groups of the four
-               columns of the detail of high of them being, and of the plane of the
-               mask of the video of one of a group of them of written and of the
-               columns of the group of them of the plane of it of drawn being, so of
-               the mask of the video of the wall of the four writes of the port of it
-               of written per wall instead of of the column of the wall of one write
-               of it */
+            /* Walls painted plane by plane in the video: the renderer keeps the
+               wall columns in groups -- four columns at DETAIL_HIGH -- writing one
+               video plane mask per group and drawing that group's columns of that
+               plane; so the wall's video mask reaches the port four times per wall
+               instead of once per wall column */
             colfunc = R_DrawColumnPlanarWall;
             break;
         case WALL_FLAT:
@@ -1420,57 +1407,40 @@ static void R_SetupVGAFuncs(void)
             case AMD_K5:
             case AMD_K6:
             case RISE_MP6:
-                /* the renderer of the columns kept of the sprite of of asked for being,
-                   the renderer of one column of the CPU of them of FastLEA of them of
-                   taken, the sprite of one texture of the columns of them of one step
-                   of all of taking.
+                /* Renderer for the kept sprite columns asked for here: the CPU's
+                   FastLEA single-column renderer; the sprite's columns all take one
+                   texture and one step.
 
-                   Of the sprite of the end at the columns kept handed over to the view
-                   of, of the sprite of the nearer one of the view of the sprite of the
-                   farther one of the view over drawn of, and of the patch of the sprite
-                   of the cache of the WAD of taken being, the patch of the sprite of
-                   the next of the cache of them of moved of of of. */
+                   The kept columns are flushed to the video at the end of the
+                   sprite, so a nearer sprite is drawn over a farther one; and the
+                   sprite's WAD-cached patch has been taken and the cache has moved
+                   to the next patch */
                 spritefunc = basespritefunc = R_DrawColumnFastLEA;
                 break;
             default:
-                /* the renderer of the columns kept of the sprite of of asked for being,
-                   the renderer of one column of the CPU of them of taken, the sprite of
-                   one texture of the columns of them of one step of all of taking.
+                /* Renderer for the kept sprite columns asked for here: the CPU's
+                   single-column renderer; the sprite's columns all take one texture
+                   and one step.
 
-                   Of the sprite of the end at the columns kept handed over to the view
-                   of, of the sprite of the nearer one of the view of the sprite of the
-                   farther one of the view over drawn of, and of the patch of the sprite
-                   of the cache of the WAD of taken being, the patch of the sprite of
-                   the next of the cache of them of moved of of of. */
+                   The kept columns are flushed to the video at the end of the
+                   sprite, so a nearer sprite is drawn over a farther one; and the
+                   sprite's WAD-cached patch has been taken and the cache has moved
+                   to the next patch */
                 spritefunc = basespritefunc = R_DrawColumn;
                 break;
             }
             break;
         case SPRITE_NORMAL_QUAD:
-            /* The sprites of the quad of the renderer of the planes of them of the
-               option of the full quad of them of: the columns of the sprite are kept by
-               the renderer of them, the four columns of the phase of the video of one
-               of them of a group of them of the quad of them of, and R_FlushPlanarWall
-               of them handing over to the video of the view, plane by plane of the
-               video of them, of the stores of 32 bits of the video of one of them the
-               group of them of the quad of them of the detail of high of them of
-               written, and of the bytes of one of them the columns of the group of them
-               of the quad of them of none of them of the detail of the low of them of
-               and of the columns of the end of them of of written.  Of the sprite of
-               the end the columns kept handed over to the view of, R_DrawSprite of
-               r_things.c handing them over of. */
+            /* FULL QUAD sprites: 32-bit stores, one plane per pass */
             spritefunc = basespritefunc = R_DrawColumnPlanarQuad;
             break;
         case SPRITE_FULL_PLANAR:
-            /* the sprites of the columns kept of the renderer of the planes of them
-               of the option of the full planar of them being: of the columns of the
-               sprite of the view of them of the renderer of it kept of, and of the
-               sprite of the end the columns kept handed over to the view of,
-               R_DrawSprite of r_things.c handing them over of, of the sprite of the
-               nearer one of the view of the sprite of the farther one of the view
-               over drawn of, and of the mask of the video of the sprite of the four
-               writes of the port of it of written per sprite of the plane of them of
-               instead of of the column of the sprite of one write of it */
+            /* The sprite's kept columns, taken by the planar renderer with the
+               full-planar option: the renderer keeps the sprite's view columns, and
+               the kept columns are flushed to the video at the end of the sprite,
+               handed over by r_things.c's R_DrawSprite, so a nearer sprite is drawn
+               over a farther one; and the sprite's video mask reaches the port four
+               times per sprite, plane by plane, instead of once per sprite column */
             spritefunc = basespritefunc = R_DrawColumnPlanarWall;
             break;
         case SPRITE_FLAT:
@@ -1479,13 +1449,10 @@ static void R_SetupVGAFuncs(void)
             break;
         }
 
-        /* the columns kept of of the frame of the before of dropped of, of the macro
-           of the columns kept of of the frames of the after of none of the columns of
-           them of drawn of: of the columns kept of the quad of the renderer of the
-           planes of them of the option of the full quad of them of and of the columns
-           kept of the wall of the renderer of them of the option of the full planar of
-           them of dropped of, of the columns kept of the quad of the renderer of the
-           frame of them of none of them of kept of being of */
+        /* Drops the previous frame's kept columns, so no columns of the next frame
+           are drawn yet: the full-quad option's planar renderer's quad kept columns
+           and the full-planar option's renderer's wall kept columns are dropped,
+           leaving the frame renderer keeping no columns */
         R_RESET_COLUMNS4();
 
         switch (pspriteRender)
@@ -1533,15 +1500,14 @@ static void R_SetupVGAFuncs(void)
 #endif
             break;
         case PSPRITE_FULL_PLANAR:
-            /* the player sprites of the columns kept of the renderer of the planes of
-               them of the option of the full planar of them being: of the columns of
-               the player sprite of the view of them of the renderer of it kept of, and
-               of the frame of the end the columns kept handed over to the view of,
-               R_RenderPlayerView of r_main.c handing them over of, of the walls of the
-               view of the rows of them over drawn of, and of the mask of the video of
-               the player sprite of the four writes of the port of it of written per
-               player sprite of the plane of them of instead of of the column of the
-               player sprite of one write of it */
+            /* The player sprite's kept columns, taken by the planar renderer with
+               the full-planar option: the renderer keeps the player sprite's view
+               columns, and the kept columns are handed to the video at the end of
+               the frame by r_main.c's R_RenderPlayerView, after the view's wall
+               rows have been drawn, so the player sprite is drawn over the walls;
+               and the player sprite's video mask reaches the port four times per
+               player sprite, plane by plane, instead of once per player sprite
+               column */
             pspritefunc = basepspritefunc = R_DrawColumnPlanarWall;
             break;
         case PSPRITE_FLAT:
@@ -1552,9 +1518,8 @@ static void R_SetupVGAFuncs(void)
 
         switch (visplaneRender)
         {
-        /* the visplanes of the planar modes painted row by row, one plane
-           of the video at a time, with the mask of the video written once
-           per row and plane of it */
+        /* The planar modes' visplanes painted row by row, one video plane at a
+           time, with the video mask written once per row and plane */
         case VISPLANES_NORMAL_ROWS:
             drawPlanes = R_DrawPlanesRows;
             mapPlane = R_MapPlane;
@@ -1682,16 +1647,14 @@ static void R_SetupVGAFuncs(void)
             case AMD_K5:
             case AMD_K6:
             case RISE_MP6:
-                /* the renderer of the columns kept of the walls of of asked for
-                   being, the option of the quad of the walls of it of named of: the
-                   two columns of a group of the two pairs of the planes of the one
-                   byte of a row of the view of them being, of the one write of a byte
-                   of the video of the mask of the planes of the pixels of the view of
-                   them of named of written, the renderer of one column of the CPU of
-                   them of the fallback of.
+                /* Renderer for the kept wall columns asked for here, with the
+                   walls' quad option: a group's two columns are the two plane-pairs
+                   of one view-row byte, and the one video byte is written once with
+                   the mask of those named planes for the view pixels; the CPU's
+                   single-column renderer is the fallback.
 
-                   Of the option of the full of the columns kept of none taking, the
-                   renderer of one column of the CPU of them of taken */
+                   With the quad option off no columns are kept; the CPU's
+                   single-column renderer is used */
                 if (wallRender == WALL_NORMAL_QUAD)
                     colfunc = R_CHOOSE_COLUMNS2(R_DrawColumnLowFastLEA);
                 else
@@ -1706,12 +1669,10 @@ static void R_SetupVGAFuncs(void)
             }
             break;
         case WALL_FULL_PLANAR:
-            /* The walls painted plane by plane of the video of them, of the detail of
-               the low of the two of the columns of a group of them being, of the two
-               planes of the byte of a row of the video of them of one column of
-               taking: of the mask of the video of the wall of the two writes of the
-               port of it of written per wall instead of of the column of the wall of
-               one write of it */
+            /* Walls painted plane by plane in the video; at DETAIL_LOW a group is
+               two columns, taking the two planes of one video-row byte: the wall's
+               video mask reaches the port two times per wall instead of once per
+               wall column */
             colfunc = R_DrawColumnPlanarWall;
             break;
         case WALL_FLAT:
@@ -1735,23 +1696,20 @@ static void R_SetupVGAFuncs(void)
             case AMD_K5:
             case AMD_K6:
             case RISE_MP6:
-                /* the renderer of the columns kept of the sprite of of asked for
-                   being, the option of the quad of the sprites of it of named of: of
-                   the sprite the columns of the view of the two of them of asked for,
-                   the four planes of the one byte of a row of the view of them of the
-                   two of the planes of one column of taking, of the one write of a byte
-                   of the video of the mask of the planes of them all of named of
-                   written, the sprite of one texture of the columns of them of one step
-                   of all of taking.
+                /* Renderer for the kept sprite columns asked for here, with the
+                   sprites' quad option: two view columns of the sprite are asked
+                   for, taking the four planes of one view-row byte -- two planes per
+                   column -- and the one video byte is written with the mask of all
+                   those named planes; the sprite's columns all take one texture and
+                   one step.
 
-                   Of the sprite of the end at the columns kept handed over to the view
-                   of, of the sprite of the nearer one of the view of the sprite of the
-                   farther one of the view over drawn of, and of the patch of the sprite
-                   of the cache of the WAD of taken being, the patch of the sprite of
-                   the next of the cache of them of moved of of of.
+                   The kept columns are flushed to the video at the end of the
+                   sprite, so a nearer sprite is drawn over a farther one; and the
+                   sprite's WAD-cached patch has been taken and the cache has moved
+                   to the next patch.
 
-                   Of the option of the full of the columns kept of none taking, the
-                   renderer of one column of the CPU of them of taken */
+                   With the quad option off no columns are kept; the CPU's
+                   single-column renderer is used */
                 if (spriteRender == SPRITE_NORMAL_QUAD)
                     spritefunc = basespritefunc = R_CHOOSE_COLUMNS2(R_DrawColumnLowFastLEA);
                 else
@@ -1766,15 +1724,12 @@ static void R_SetupVGAFuncs(void)
             }
             break;
         case SPRITE_FULL_PLANAR:
-            /* the sprites of the columns kept of the renderer of the planes of them
-               of the option of the full planar of them being: of the columns of the
-               sprite of the view of them of the renderer of it kept of, and of the
-               sprite of the end the columns kept handed over to the view of,
-               R_DrawSprite of r_things.c handing them over of, of the sprite of the
-               nearer one of the view of the sprite of the farther one of the view
-               over drawn of, and of the mask of the video of the sprite of the two
-               writes of the port of it of written per sprite of the plane of them of
-               instead of of the column of the sprite of one write of it */
+            /* The sprite's kept columns, taken by the planar renderer with the
+               full-planar option: the renderer keeps the sprite's view columns, and
+               the kept columns are flushed to the video at the end of the sprite,
+               handed over by r_things.c's R_DrawSprite, so a nearer sprite is drawn
+               over a farther one; and the sprite's video mask reaches the port two
+               times per sprite, plane by plane, instead of once per sprite column */
             spritefunc = basespritefunc = R_DrawColumnPlanarWall;
             break;
         case SPRITE_FLAT:
@@ -1783,10 +1738,9 @@ static void R_SetupVGAFuncs(void)
             break;
         }
 
-        /* the option of the quad of none of the walls of the sprites of of asked
-           for being, the renderer of the columns kept of of the frame of the before
-           of dropped of: of the macro of the columns kept of of the frames of the
-           after of none of the columns of them of drawn of */
+        /* When neither the walls' nor the sprites' quad option is asked for here,
+           the previous frame's kept columns are dropped: the macro leaves no
+           columns of the next frame drawn */
         if (wallRender != WALL_NORMAL_QUAD && spriteRender != SPRITE_NORMAL_QUAD)
             R_RESET_COLUMNS2();
 
@@ -1835,15 +1789,14 @@ static void R_SetupVGAFuncs(void)
 #endif
             break;
         case PSPRITE_FULL_PLANAR:
-            /* the player sprites of the columns kept of the renderer of the planes of
-               them of the option of the full planar of them being: of the columns of
-               the player sprite of the view of them of the renderer of it kept of, and
-               of the frame of the end the columns kept handed over to the view of,
-               R_RenderPlayerView of r_main.c handing them over of, of the walls of the
-               view of the rows of them over drawn of, and of the mask of the video of
-               the player sprite of the two writes of the port of it of written per
-               player sprite of the plane of them of instead of of the column of the
-               player sprite of one write of it */
+            /* The player sprite's kept columns, taken by the planar renderer with
+               the full-planar option: the renderer keeps the player sprite's view
+               columns, and the kept columns are handed to the video at the end of
+               the frame by r_main.c's R_RenderPlayerView, after the view's wall
+               rows have been drawn, so the player sprite is drawn over the walls;
+               and the player sprite's video mask reaches the port two times per
+               player sprite, plane by plane, instead of once per player sprite
+               column */
             pspritefunc = basepspritefunc = R_DrawColumnPlanarWall;
             break;
         case PSPRITE_FLAT:
@@ -1951,10 +1904,9 @@ static void R_SetupVGAFuncs(void)
         {
         case WALL_NORMAL:
         case WALL_NORMAL_QUAD:
-        /* The walls painted plane by plane of the video of them of none of the detail
-           of the potato being, of the columns of them of one color of all of them
-           taking and of the mask of the video of the frame of one write of it of
-           being: the renderer of the normal of them of taken */
+        /* At DETAIL_POTATO the walls are not painted plane by plane: all the
+           columns take one color and the frame's video mask is written once, so
+           the normal renderer is used */
         case WALL_FULL_PLANAR:
             switch (selectedCPU)
             {
@@ -1983,8 +1935,8 @@ static void R_SetupVGAFuncs(void)
         switch (spriteRender)
         {
         case SPRITE_NORMAL:
-            /* the renderer of the columns kept of the detail of the potato of none
-               being, the option of the quad of the renderers of the normal of taken */
+            /* No columns are kept at DETAIL_POTATO; the quad option is not used,
+               the normal renderers are taken */
         case SPRITE_NORMAL_QUAD:
         case SPRITE_FULL_PLANAR:
             switch (selectedCPU)
@@ -2009,10 +1961,8 @@ static void R_SetupVGAFuncs(void)
             break;
         }
 
-        /* the renderer of the columns kept of the detail of the potato of none
-           being, the columns kept of the frame of the before of dropped of: of the
-           macro of the columns kept of of the frames of the after of none of the
-           columns of them of drawn of */
+        /* No columns are kept at DETAIL_POTATO; the previous frame's kept columns
+           are dropped: the macro leaves no columns of the next frame drawn */
         R_RESET_COLUMNS4();
 
         switch (pspriteRender)
@@ -2168,22 +2118,18 @@ static void R_SetupBackbufferFuncs(void)
     {
     case DETAIL_HIGH:
 #ifdef USE_COLUMNS4
-        /* the loop of the middle rows of the four columns, of the walls and
-           of the sky: of the CPUs of MMX the one of their registers, of the
-           Pentium 4 the one of the instructions of SSE2 of four pixels of a
-           row at once, and the one of the registers of the machine for the
-           CPUs of no loop of their own, as the renderers of the mode are of
-           the CPUs which have a loop tuned for them.  Of the views of the
-           other detail levels the four columns are not taken, so the loop of
-           them is of no use.
+        /* The mid-row loop for four columns (walls and sky): MMX CPUs use
+           their registers, Pentium 4 uses SSE2 instructions handling four
+           pixels of a row at once, and CPUs without their own loop use plain
+           registers, since the mode provides tuned loops for those CPUs.
+           At other detail levels four columns are not used, so the loop is
+           of no use.
 
-           The same of the loop of the columns of light tables, of steps and
-           of sources of their own, the four positions of a row and the four
-           texels of them being of the registers of MMX and of the registers
-           of SSE2, the loads of the bytes of the sources and of the pixels of
-           the tables of the three of them being of the registers of the
-           machine, every one of them writing the four bytes of a row with one
-           store of 32 bits */
+           The same for the column loop with its own light tables, steps and
+           sources: four row positions and four texels held in MMX and SSE2
+           registers, source bytes and table pixels loaded into the machine's
+           registers for all three of them, each writing the four bytes of a
+           row with one 32-bit store */
         switch (selectedCPU)
         {
         case RISE_MP6:
@@ -2490,21 +2436,18 @@ static void R_SetupBackbufferFuncs(void)
         break;
     case DETAIL_LOW:
 #ifdef USE_COLUMNS2
-        /* the loop of the middle rows of the two columns, of the walls and of
-           the sky: of the CPUs of MMX the one of their registers, of the
-           Pentium 4 the one of the instructions of SSE2 of the two pixels of a
-           row at once, and the one of the registers of the machine for the CPUs
-           of no loop of their own, as the renderers of the mode are of the CPUs
-           which have a loop tuned for them.  Of the views of the other detail
-           levels the two columns are not taken, so the loop of them is of no
-           use.
+        /* The mid-row loop for two columns (walls and sky): MMX CPUs use
+           their registers, Pentium 4 uses SSE2 instructions handling two
+           pixels of a row at once, and CPUs without their own loop use plain
+           registers, since the mode provides tuned loops for those CPUs.
+           At other detail levels two columns are not used, so the loop is
+           of no use.
 
-           The same of the loop of the columns of light tables, of steps and of
-           sources of their own, the two positions of a row and the two texels
-           of them being of the registers of MMX and of the registers of SSE2,
-           the loads of the bytes of the sources and of the pixels of the tables
-           of the two of them being of the registers of the machine, every one
-           of them writing the four bytes of a row with one store of 32 bits */
+           The same for the column loop with its own light tables, steps and
+           sources: two row positions and two texels held in MMX and SSE2
+           registers, source bytes and table pixels loaded into the machine's
+           registers for both of them, each writing the four bytes of a row
+           with one 32-bit store */
         switch (selectedCPU)
         {
         case RISE_MP6:
@@ -2539,10 +2482,10 @@ static void R_SetupBackbufferFuncs(void)
             case AMD_K5:
                 colfunc = R_DrawColumnLowBackbufferFastLEA;
                 break;
-            /* of the CPUs of no renderer of the detail of the low tuned for
-               them the two columns of a row at a time, the four bytes of them
-               of one store of 32 bits to the buffer of the screen, as of the
-               four columns of the detail of one pixel of each row above */
+            /* For CPUs without a tuned DETAIL_LOW renderer: two columns of a
+               row at a time, their four bytes in one 32-bit store to the
+               screen buffer, as the DETAIL_HIGH four columns above are one
+               pixel each of a row */
             case AMD_K6:
                 colfunc = R_CHOOSE_COLUMNS2(R_DrawColumnLowBackbufferFastLEA);
                 break;
@@ -2742,11 +2685,11 @@ static void R_SetupBackbufferFuncs(void)
                 skyfunc = R_DrawColumnLowBackbufferFastLEA;
 #endif
                 break;
-            /* the sky of the two columns of a row at a time, of the same CPUs
-               of the walls of them above, the byte of the table of the light
-               of the sky being of one to one of the full brightness of the
-               highest screenblocks and the columns of it of the lump of their
-               patch of the cache of the WAD of the flush of r_plane.c */
+            /* The sky, two columns of a row at a time, for the same CPUs as
+               the walls above: the sky's light-table byte is one-to-one with
+               the full brightness of the highest screenblocks, and its columns
+               come from the lump of their WAD-cached patch flushed by
+               r_plane.c */
             case AMD_K6:
 #if SCREENHEIGHT == 200 || SCREENHEIGHT == 240
                 skyfunc = R_CHOOSE_COLUMNS2((screenblocks >= 10) ? R_DrawColumnLowBackbufferSkyFullDirect : R_DrawColumnLowBackbufferFastLEA);
@@ -3059,12 +3002,11 @@ static void R_SetupVBE2Funcs(void)
     {
     case DETAIL_HIGH:
 #ifdef USE_COLUMNS4
-        /* the loop of the middle rows of the four columns, as of the buffered
-           modes above, of the Pentium 4 the one of the instructions of SSE2,
-           and of the same choice the loop of the columns of light tables, of
-           steps and of sources of their own, the four bytes of a row of the
-           three of the loops of them being of one store of 32 bits to the
-           memory linear of the mode */
+        /* The mid-row loop for four columns, as in the buffered modes above;
+           Pentium 4 uses SSE2 instructions. The same choice for the column
+           loop with its own light tables, steps and sources: all three of the
+           loops write the four bytes of a row with one 32-bit store to the
+           mode's linear memory */
         switch (selectedCPU)
         {
         case RISE_MP6:
@@ -3366,19 +3308,16 @@ static void R_SetupVBE2Funcs(void)
         break;
     case DETAIL_LOW:
 #ifdef USE_COLUMNS2
-        /* the loop of the middle rows of the two columns of the mode of the
-           memory linear of VESA: of the CPUs of MMX the one of their registers,
-           of the Pentium 4 the one of the instructions of SSE2 of the two
-           pixels of a row at once, and the one of the registers of the machine
-           for the CPUs of no loop of their own, as the renderers of the mode
-           are of the CPUs which have a loop tuned for them.
+        /* The mid-row loop for two columns in VESA's linear-memory mode: MMX
+           CPUs use their registers, Pentium 4 uses SSE2 instructions handling
+           two pixels of a row at once, and CPUs without their own loop use
+           plain registers, since the mode provides tuned loops for those CPUs.
 
-           The same of the loop of the columns of light tables, of steps and of
-           sources of their own, the two positions of a row and the two texels
-           of them being of the registers of MMX and of the registers of SSE2,
-           the loads of the bytes of the sources and of the pixels of the tables
-           of the two of them being of the registers of the machine, every one
-           of them writing the four bytes of a row with one store of 32 bits */
+           The same for the column loop with its own light tables, steps and
+           sources: two row positions and two texels held in MMX and SSE2
+           registers, source bytes and table pixels loaded into the machine's
+           registers for both of them, each writing the four bytes of a row
+           with one 32-bit store */
         switch (selectedCPU)
         {
         case RISE_MP6:
@@ -3413,13 +3352,11 @@ static void R_SetupVBE2Funcs(void)
             case AMD_K5:
                 colfunc = R_DrawColumnLowVBE2FastLEA;
                 break;
-            /* of the CPUs of no renderer of the detail of the low tuned for
-               them the two columns of a row at a time, the four bytes of them
-               of one store of 32 bits to the memory linear of the mode, as of
-               the four columns of the detail of one pixel of each row above.
-               The three of the loops of them being of one store of 32 bits, as
-               the three of the loops of them of the mode of one pixel of each
-               row above */
+            /* For CPUs without a tuned DETAIL_LOW renderer: two columns of a
+               row at a time, their four bytes in one 32-bit store to the
+               mode's linear memory, as the DETAIL_HIGH four columns above are
+               one pixel each of a row; all three of the loops write one 32-bit
+               store, a pixel each of a row */
             case AMD_K6:
                 colfunc = R_CHOOSE_COLUMNS2(R_DrawColumnLowVBE2FastLEA);
                 break;
@@ -3614,13 +3551,11 @@ static void R_SetupVBE2Funcs(void)
                 skyfunc = R_DrawColumnLowVBE2FastLEA;
 #endif
                 break;
-            /* the sky of the two columns of a row at a time, of the same CPUs
-               of the walls of them above, the byte of the table of the light
-               of the sky being of one to one of the full brightness of the
-               highest screenblocks, the memory linear of the mode being of the
-               store of 32 bits of them of an address aligned, SCREENWIDTH of
-               the pixels of a row of it being of the units of four bytes of
-               them */
+            /* The sky, two columns of a row at a time, for the same CPUs as
+               the walls above: the sky's light-table byte is one-to-one with
+               the full brightness of the highest screenblocks. The mode's
+               linear memory uses aligned-address 32-bit stores, and
+               SCREENWIDTH pixels of a row are in units of four bytes */
             case AMD_K6:
 #if SCREENHEIGHT == 200 || SCREENHEIGHT == 240
                 skyfunc = R_CHOOSE_COLUMNS2((screenblocks >= 10) ? R_DrawColumnLowVBE2SkyFullDirect : R_DrawColumnLowVBE2FastLEA);
@@ -3933,11 +3868,11 @@ typedef struct
     void (*renderMaskedSegRange2)(drawseg_t *ds);
 } wallrenderfuncs_t;
 
-/* the tables of the seg loops of the walls of, of the number of the mode of the
-   walls of them of of indexed of, the modes of the variants of them of the seg loops
-   of the mode of the before of them of taking: the quad of the normal of the normal
-   of of, the rows of the flat of the flat of of, the rows of the flatter of the
-   flatter of of, R_SetupFlatWall of r_flatwall.c of the rows of them on turning of */
+/* A table of wall seg loop functions, indexed by wall rendering mode. Each
+   mode selects a variant of the seg loop: normal and quad share the normal
+   loop, flat and flat-rows share the flat loop, flatter and flatter-rows
+   share the flatter loop; the flat wall is prepared by r_flatwall.c's
+   R_SetupFlatWall */
 static const wallrenderfuncs_t wallrenderfuncs[NUM_WALLRENDER] =
 {
     /* WALL_NORMAL, WALL_NORMAL_QUAD */
@@ -3949,8 +3884,8 @@ static const wallrenderfuncs_t wallrenderfuncs[NUM_WALLRENDER] =
     /* WALL_FLATTER, WALL_FLATTER_ROWS */
     { R_RenderSegLoopFlatter, R_RenderMaskedSegRangeFlatter, R_RenderMaskedSegRange2Flatter },
     { R_RenderSegLoopFlatter, R_RenderMaskedSegRangeFlatter, R_RenderMaskedSegRange2Flatter },
-    /* WALL_FULL_PLANAR: the seg loops of the normal of them, the columns kept of the
-       renderer of the planes of them of the modes planar of VGA being */
+    /* WALL_FULL_PLANAR: the normal seg loops; the wall's kept columns are
+       held by the planar renderer in VGA's planar modes */
     { R_RenderSegLoop, R_RenderMaskedSegRange, R_RenderMaskedSegRange2 }
 };
 
@@ -3961,9 +3896,9 @@ static void (*const spriterenderfuncs[NUM_SPRITERENDER])(vissprite_t *vis) =
     R_DrawVisSprite,
     R_DrawVisSpriteFlat,
     R_DrawVisSpriteFlatter,
-    /* SPRITE_FULL_PLANAR: the sprite of the columns kept of the renderer of the
-       planes of them of the modes planar of VGA being, the draw of the sprite of the
-       normal of them of, the columns kept of the renderer of it of asked for being */
+    /* SPRITE_FULL_PLANAR: the sprite is drawn normally, but its renderer is
+       asked to keep columns, which the planar renderer holds in VGA's planar
+       modes */
     R_DrawVisSprite
 };
 
@@ -3972,10 +3907,9 @@ static void (*const pspriterenderfuncs[NUM_PSPRITERENDER])(vissprite_t *vis) =
     R_DrawVisPSprite,
     R_DrawVisPSpriteFlat,
     R_DrawVisPSpriteFlatter,
-    /* PSPRITE_FULL_PLANAR: the player sprite of the columns kept of the renderer of
-       the planes of them of the modes planar of VGA being, the draw of the player
-       sprite of the normal of them of, the columns kept of the renderer of it of
-       asked for being */
+    /* PSPRITE_FULL_PLANAR: the player sprite is drawn normally, but its
+       renderer is asked to keep columns, which the planar renderer holds in
+       VGA's planar modes */
     R_DrawVisPSprite
 };
 
@@ -4075,9 +4009,8 @@ void R_ExecuteSetViewSize(void)
     projection = centerxfrac;
 #endif
 
-    /* the tables of the seg loops of the walls of the renderers of the sprites of
-       them of the number of the mode of them of of indexed of, one entry of the mode
-       of of */
+    /* Tables of wall seg loops and sprite renderers, indexed by their
+       rendering mode number, one entry per mode */
     renderSegLoop = wallrenderfuncs[wallRender].renderSegLoop;
     renderMaskedSegRange = wallrenderfuncs[wallRender].renderMaskedSegRange;
     renderMaskedSegRange2 = wallrenderfuncs[wallRender].renderMaskedSegRange2;
@@ -4120,32 +4053,27 @@ void R_ExecuteSetViewSize(void)
         if (spanfunc == R_DrawSpanBackbufferSSE2)
             spanfunc = R_DrawSpanBackbuffer;
 
-        /* the renderer of the span of the detail of the potato of the
-           instructions of SSE2 is of the Pentium 4, of the CPU of the machine
-           not having them the model of the CPU named by the user of the menu
-           being of the MMX of them, the MMX of the CPU not having it being of
-           the instructions of LEA of the Pentium of it */
+        /* The DETAIL_POTATO span renderer uses SSE2 instructions, for the
+           Pentium 4; if the machine's CPU lacks them, fall back to MMX, and if
+           it lacks MMX too, to the Pentium's LEA renderer */
         if (spanfunc == R_DrawSpanPotatoBackbufferSSE2)
             spanfunc = R_DrawSpanPotatoBackbufferMMX;
 
-        /* the renderer of the span of the detail of the low of the
-           instructions of SSE2 is of the Pentium 4, of the CPU of the machine
-           not having them the model of the CPU named by the user of the menu
-           being of the MMX of them, the MMX of the CPU not having it being of
-           the general one of the mode of the file */
+        /* The DETAIL_LOW span renderer uses SSE2 instructions, for the
+           Pentium 4; if the machine's CPU lacks them, fall back to MMX, and if
+           it lacks MMX too, to the mode's general C renderer */
         if (spanfunc == R_DrawSpanLowBackbufferSSE2)
             spanfunc = R_DrawSpanLowBackbufferMMX;
 
-        /* the renderer of the column of the instructions of SSE2 is of the
-           Pentium 4, of the CPU of the machine not having them the model of
-           the CPU named by the user of the menu being of the MMX of them */
+        /* The column renderer uses SSE2 instructions, for the Pentium 4; if
+           the machine's CPU lacks them, fall back to the default column
+           renderer */
         if (colfunc == R_DrawColumnBackbufferSSE2)
             colfunc = R_DrawColumnBackbuffer;
 
-        /* the renderers of the columns of the detail of the low of the
-           instructions of SSE2 are of the Pentium 4, the CPU of the machine
-           not having them being of the MMX of them, the MMX of the CPU not
-           having it being of the general one of the mode of the file */
+        /* The DETAIL_POTATO column renderer uses SSE2 instructions, for the
+           Pentium 4; if the machine's CPU lacks them, fall back to MMX, and if
+           it lacks MMX too, to the mode's general C renderer */
         if (colfunc == R_DrawColumnPotatoBackbufferSSE2)
             colfunc = R_DrawColumnPotatoBackbufferMMX;
 
@@ -4176,29 +4104,24 @@ void R_ExecuteSetViewSize(void)
         if (spanfunc == R_DrawSpanVBE2SSE2)
             spanfunc = R_DrawSpanVBE2;
 
-        /* the renderer of the span of the detail of the potato of the
-           instructions of SSE2 is of the Pentium 4, of the CPU of the machine
-           not having them the model of the CPU named by the user of the menu
-           being of the MMX of them, the MMX of the CPU not having it being of
-           the instructions of LEA of the Pentium of it */
+        /* The DETAIL_POTATO span renderer uses SSE2 instructions, for the
+           Pentium 4; if the machine's CPU lacks them, fall back to MMX, and if
+           it lacks MMX too, to the Pentium's LEA renderer */
         if (spanfunc == R_DrawSpanPotatoVBE2SSE2)
             spanfunc = R_DrawSpanPotatoVBE2MMX;
 
-        /* the renderer of the span of the detail of the low of the
-           instructions of SSE2 is of the Pentium 4, of the CPU of the machine
-           not having them the model of the CPU named by the user of the menu
-           being of the MMX of them, the MMX of the CPU not having it being of
-           the general one of the mode of the file */
+        /* The DETAIL_LOW span renderer uses SSE2 instructions, for the
+           Pentium 4; if the machine's CPU lacks them, fall back to MMX, and if
+           it lacks MMX too, to the mode's general C renderer */
         if (spanfunc == R_DrawSpanLowVBE2SSE2)
             spanfunc = R_DrawSpanLowVBE2MMX;
 
         if (colfunc == R_DrawColumnVBE2SSE2)
             colfunc = R_DrawColumnVBE2MMX;
 
-        /* the renderers of the columns of the detail of the low of the
-           instructions of SSE2 are of the Pentium 4, the CPU of the machine
-           not having them being of the MMX of them, the MMX of the CPU not
-           having it being of the general one of the mode of the file */
+        /* The DETAIL_POTATO column renderer uses SSE2 instructions, for the
+           Pentium 4; if the machine's CPU lacks them, fall back to MMX, and if
+           it lacks MMX too, to the mode's general C renderer */
         if (colfunc == R_DrawColumnPotatoVBE2SSE2)
             colfunc = R_DrawColumnPotatoVBE2MMX;
 
@@ -4225,13 +4148,11 @@ void R_ExecuteSetViewSize(void)
 #endif
 
 #if defined(USE_COLUMNS4) && !defined(USE_COLUMNSPLANAR)
-        /* the renderer of the middle rows of the four columns of the
-           instructions of SSE2, of the CPU of the machine not having them the
-           loop of the registers of MMX of them, and the same of the loop of
-           the columns of light tables, of steps and of sources of their own.
-           Of the modes planar the loop of the rows of the middle of the file of
-           C of them, of the mask of the planes of the sequencer of of, of the
-           loops of a CPU of them of none of */
+        /* The four-column mid-row renderer uses SSE2 instructions; if the
+           machine's CPU lacks them, fall back to the MMX register loop, and the
+           same for the light-table, step, and source column loop. In planar
+           modes it is the C file's mid-row loop with the sequencer's plane
+           mask, with no CPU-specific loops */
         if (col4midfunc == R_DrawColumns4MidSSE2)
             col4midfunc = R_DrawColumns4MidMMX;
 
@@ -4240,13 +4161,11 @@ void R_ExecuteSetViewSize(void)
 #endif
 
 #if defined(USE_COLUMNS2) && !defined(USE_COLUMNSPLANAR)
-        /* the renderer of the middle rows of the two columns of the
-           instructions of SSE2, of the CPU of the machine not having them the
-           loop of the registers of MMX of them, and the same of the loop of the
-           columns of light tables, of steps and of sources of their own.
-           Of the modes planar the loop of the rows of the middle of the file of
-           C of them, of the mask of the planes of the sequencer of of, of the
-           loops of a CPU of them of none of */
+        /* The two-column mid-row renderer uses SSE2 instructions; if the
+           machine's CPU lacks them, fall back to the MMX register loop, and the
+           same for the light-table, step, and source column loop. In planar
+           modes it is the C file's mid-row loop with the sequencer's plane
+           mask, with no CPU-specific loops */
         if (col2midfunc == R_DrawColumns2MidSSE2)
             col2midfunc = R_DrawColumns2MidMMX;
 
@@ -4354,13 +4273,11 @@ void R_ExecuteSetViewSize(void)
 #endif
 
 #if defined(USE_COLUMNS4) && !defined(USE_COLUMNSPLANAR)
-        // Four columns of a row at a time, of the walls and of the sky: the
-        // loop of the middle rows of the four of them of the registers of MMX
-        // is of the CPUs which have MMX, the selectedCPU of the menu being of
-        // the model of the CPU named by the user, which is not the set of the
-        // instructions of the CPU of the machine.  Of the modes planar the loop
-        // of the rows of the middle of the file of C of them, of the mask of the
-        // planes of the sequencer of of
+        // Four columns of a row at a time, for walls and sky: the four-column
+        // MMX mid-row loop is for CPUs with MMX. If the menu-selected CPU is
+        // not the machine's actual instruction set, fall back to the C loop.
+        // In planar modes it is the C file's mid-row loop with the sequencer's
+        // plane mask
         if (col4midfunc == R_DrawColumns4MidMMX)
             col4midfunc = R_DrawColumns4Mid;
 
@@ -4369,13 +4286,11 @@ void R_ExecuteSetViewSize(void)
 #endif
 
 #if defined(USE_COLUMNS2) && !defined(USE_COLUMNSPLANAR)
-        // Two columns of a row at a time, of the walls and of the sky: the
-        // loop of the middle rows of the two of them of the registers of MMX is
-        // of the CPUs which have MMX, the selectedCPU of the menu being of the
-        // model of the CPU named by the user, which is not the set of the
-        // instructions of the CPU of the machine.  Of the modes planar the loop
-        // of the rows of the middle of the file of C of them, of the mask of the
-        // planes of the sequencer of of
+        // Two columns of a row at a time, for walls and sky: the two-column
+        // MMX mid-row loop is for CPUs with MMX. If the menu-selected CPU is
+        // not the machine's actual instruction set, fall back to the C loop.
+        // In planar modes it is the C file's mid-row loop with the sequencer's
+        // plane mask
         if (col2midfunc == R_DrawColumns2MidMMX)
             col2midfunc = R_DrawColumns2Mid;
 

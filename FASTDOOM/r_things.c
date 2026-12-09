@@ -1411,17 +1411,14 @@ void R_DrawPSprite(pspdef_t *psp)
 
     drawPlayerSprite(vis);
 
-    /* the columns kept of the player sprite of the renderer of the planes of them of
-       the option of the full planar of the player sprites of them being handed over
-       to the video of the view of the frame of the end of them of none taking being,
-       of the patch of the player sprite of the cache of the WAD of taken being, of
-       the patch of the player sprite of the next one of the cache of them of moved of
-       of of: of the columns kept the columns of the patch of it of pointing of none
-       left of.
+    /* The player sprite's kept columns, taken by the planar renderer with the
+       full-planar option for player sprites, are handed over to the view video
+       at the end of the player sprite, if any were taken.  The player sprite's
+       WAD-cached patch has been taken and the cache has moved to the next
+       patch, so no kept column may still point at it.
 
-       Of the player sprites of the columns kept of none taking of the renderers of
-       the columns of the other of them of, of no columns kept of none of, and of no
-       rows of the video of none of drawn of */
+       The column renderers keep no columns for player sprites in the other
+       modes, so no columns are kept and no video rows are drawn here */
     R_FLUSH_COLUMNS4();
     R_FLUSH_COLUMNS2();
 }
@@ -1545,9 +1542,9 @@ void R_DrawSprite(vissprite_t *spr)
     fixed_t scale;
     fixed_t lowscale;
 
-    // VITI95: OPTIMIZE: the fields of the visible sprite are read for every
-    // drawseg of the frame and for every column of the sprite, so keep them
-    // in locals. Nothing in here writes to the sprite.
+    // VITI95: OPTIMIZE: the vissprite's fields are read once per drawseg of
+    // the frame and once per column of the sprite, so keep them in locals.
+    // Nothing in here writes to the sprite.
     int sx1, sx2;
     fixed_t sscale, sgz, sgzt, sgx, sgy;
     int svheight;
@@ -1651,11 +1648,10 @@ void R_DrawSprite(vissprite_t *spr)
 
     // all clipping has been performed, so draw the sprite
 
-    /* the renderers of the columns of the walls keep the columns asked for, of
-       the walls of the mid textures masked of the drawsegs of the view behind
-       the sprite of it being kept: the sprite of the view is to be drawn over
-       the walls of them, so the columns of them kept are handed over to the
-       view first, the walls of them of the view being before the sprite of it */
+    /* The wall column renderer keeps the requested columns; the walls of the
+       masked mid textures of the drawsegs behind this sprite are among them.
+       The sprite is drawn over those walls, so hand the kept columns over to
+       video first, putting the walls in the view before the sprite */
     if (masked)
     {
         R_FLUSH_COLUMNS4();
@@ -1667,25 +1663,19 @@ void R_DrawSprite(vissprite_t *spr)
 
     drawVisSprite(spr);
 
-    /* the renderers of the columns of the sprites of the view keep the columns of
-       them as the renderers of the columns of the walls do, of the four of the detail
-       of high and of the two of the detail of the low of a group of the four planes of
-       the one byte of a row of the view of them being: of the sprite of the end the
-       columns kept handed over to the view of, of the sprite of the nearer one of the
-       view of the sprite of the farther one of the view over drawn of, the sprites of
-       the view of asked for of the farther one to the nearer one being.
+    /* The view's sprite column renderers keep columns just as the wall column
+       renderers do -- a group is four columns at DETAIL_HIGH, two at DETAIL_LOW,
+       the four planes of one view row byte.  The kept columns are handed over to
+       video at the end of the sprite, so a nearer sprite is drawn over a farther
+       one; the view's sprites are requested farthest to nearest.
 
-       The player sprites of the columns kept of the renderer of the planes of them of
-       the option of the full planar of the player sprites of them taking, of the
-       player sprite of the end the columns kept handed over to the view of,
-       R_DrawPSprite of it handing them over of, of the player sprite of the nearer
-       one of the view of the player sprite of the farther one of the view over drawn
-       of, the player sprites of the view of asked for of the frame of the end the
-       columns kept handed over to the view of.
+       Player sprites, drawn at the end of the frame, take the full-planar option
+       for player sprites; R_DrawPSprite hands their kept columns over to video at
+       the end of each player sprite, so a nearer player sprite is drawn over a
+       farther one.
 
-       The patch of the sprite of the cache of the WAD of taken being, of the cache of
-       them the patch of the sprite of the next of the cache of moved of of, so of the
-       columns kept the columns of the patch of it of pointing of none left of */
+       The sprite's WAD-cached patch has been taken and the cache has moved to the
+       next patch, so no kept column may still point at it */
     R_FLUSH_COLUMNS4();
     R_FLUSH_COLUMNS2();
 }
@@ -1709,12 +1699,11 @@ void R_DrawMasked(void)
         if (ds->maskedtexturecol)
             renderMaskedSegRange2(ds);
 
-    /* the renderers of the columns of the walls keep the columns of the walls of
-       the mid textures masked of the view asked for: the player sprite of the
-       view is to be drawn over the walls of them, so the columns of them kept
-       are handed over to the view first, the walls of them of the view being
-       before the player sprite of it, the walls of them of the frame of the view
-       being of the loop of the walls of the segs of the view */
+    /* The wall column renderer keeps the requested columns; the walls of the
+       view's masked mid textures are among them.  The player sprites are drawn
+       over those walls, so hand the kept columns over to video first, putting
+       the walls in the view before the player sprites; those walls come from
+       the view's wall seg loops */
     R_FLUSH_COLUMNS4();
     R_FLUSH_COLUMNS2();
 
