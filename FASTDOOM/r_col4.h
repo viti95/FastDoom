@@ -118,6 +118,7 @@ void R_DrawColumnPlanarWall(void);
 /* FULL QUAD column function: buffers like R_DrawColumnPlanarWall; written with
    32-bit stores, one plane per pass */
 void R_DrawColumnPlanarQuad(void);
+/* Flush of the buffered columns: the assembly renderer of plancol.asm */
 void R_FlushPlanarWall(void);
 #endif
 

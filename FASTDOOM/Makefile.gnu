@@ -119,6 +119,7 @@ GLOBOBJS = \
  i_gamma.obj \
  col4.obj \
  col2.obj \
+ plancol.obj \
  linearh.obj \
  linearh2.obj \
  linearh3.obj \

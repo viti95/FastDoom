@@ -149,6 +149,7 @@ file dmx.obj
 file mus2mid.obj
 file col2.obj
 file col4.obj
+file plancol.obj
 file linearh.obj
 file linearh2.obj
 file linearh3.obj

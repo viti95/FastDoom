@@ -817,17 +817,17 @@ static void R_DrawPlanarMid(void)
  * player-sprite columns at the end of every sprite, and R_RenderPlayerView in
  * r_main.c flushes the player sprites at the end of the frame.
  *
- * Pure C (no ASM).  It buffers the wall, sprite and player-sprite columns in
- * groups of four at DETAIL_HIGH and two at DETAIL_LOW: R_DrawColumnPlanarWall()
- * is the column function of the wall, sprite and psprite seg loops and buffers
- * the view's columns; R_FlushPlanarWall() then hands the buffered columns to
- * VRAM plane by plane -- each pass enables one plane in SC_MASK and draws that
- * plane's columns from the top row to the bottom row.
+ * The buffering is C89 in this file: R_DrawColumnPlanarWall() is the column
+ * function of the wall, sprite and psprite seg loops and buffers the view's
+ * columns; the flush is the assembly renderer of plancol.asm, R_FlushPlanarWall(),
+ * which hands the buffered columns to VRAM plane by plane -- each pass enables
+ * one plane in SC_MASK and draws that plane's columns from the top row to the
+ * bottom row.
  *
  * FULL QUAD (R_DrawColumnPlanarQuad) flushes the same buffer with 32-bit VRAM
  * stores instead of byte stores; every store, and every fallback and cap byte
  * store, is masked to exactly one plane (SC_MASK gets one plane per pass, never
- * more), so no write ever spans two planes.  All of this code is C89.
+ * more), so no write ever spans two planes.
  *
  * On the ISA bus of a 386/486 both the SC_MASK port writes and the VRAM pixel
  * copies are slow, so VRAM writes are minimized: a wall costs only four mask
@@ -846,8 +846,9 @@ static void R_DrawPlanarMid(void)
 
 /* A buffered wall column of the planar renderer: its texture source, its light
    table, the texture position of its top row, its per-row step, the VRAM address
-   of its top row in the view, and its number of view rows.  R_FlushPlanarWall
-   reads each one when it flushes the columns R_DrawColumnPlanarWall buffered. */
+   of its top row in the view, and its number of view rows.  The flush of
+   plancol.asm reads each one when it flushes the columns R_DrawColumnPlanarWall
+   buffered. */
 typedef struct
 {
     byte *source;
@@ -858,6 +859,13 @@ typedef struct
     int rows;
     int yl;
 } planarwallcol_t;
+
+/* The flush of plancol.asm reads the buffer by fixed offsets: every member is
+   a 4-byte field of a 4-byte aligned struct, so the offsets are the member
+   order and the size of the struct is the last offset plus 4.  The check fails
+   to compile if a member is added or the layout changes, until the offsets of
+   the assembly file are updated with it. */
+typedef char planarwallcolcheck[(sizeof(planarwallcol_t) == 28) ? 1 : -1];
 
 /* Number of wall columns the planar renderer buffers: the view is 320 columns
    wide and the wall seg loops split each column into tiers (texture middle, top
@@ -873,13 +881,15 @@ typedef struct
 
 /* The buffered wall columns, in one region of PLANARWALL_PHASE_COLS entries per
    phase of the frame's detail, and the number buffered in each phase.
-   R_DrawColumnPlanarWall fills a phase region and R_FlushPlanarWall hands that
-   region to VRAM, one phase region drawn at a time. */
-static planarwallcol_t planarwallcols[PLANARWALL_COLS];
-static int planarwallcount[4];
+   R_DrawColumnPlanarWall fills a phase region and the flush of plancol.asm
+   (R_FlushPlanarWall) hands that region to VRAM, one phase region drawn at a
+   time.  The flush reads them by name, so they are not static: the assembly
+   file externs _planarwallcols, _planarwallcount and _planarwallquad. */
+planarwallcol_t planarwallcols[PLANARWALL_COLS];
+int planarwallcount[4];
 /* Flush strategy for the buffered columns: 1 = FULL QUAD (32-bit stores, one
    plane per pass), 0 = FULL PLANAR (byte stores). */
-static int planarwallquad;
+int planarwallquad;
 
 /* The column function of the planar renderer: buffers the requested wall, sprite
    and psprite column (groups of four at DETAIL_HIGH, two at DETAIL_LOW) for
@@ -947,251 +957,11 @@ void R_DrawColumnPlanarQuad(void)
     R_BufferPlanarColumn();
 }
 
-/* Writes `rows` bytes of one buffered column to VRAM starting at view row
-   `rowstart`: seeds the texture position for that row (top-row position plus the
-   rows above it times the row step), starts at its VRAM address, and writes the
-   column top to bottom -- each row's texel taken from the position (unsigned
-   seven-bit shift) and light-tabled to the pixel. */
-static void R_PutPlanarColRows(const planarwallcol_t *col, int rowstart, int rows)
-{
-    const byte *source = col->source;
-    const lighttable_t *map = col->map;
-    fixed_t frac = col->frac + (rowstart - col->yl) * col->step;
-    byte *dest = col->dest + (rowstart - col->yl) * COL_STRIDE;
-
-    do
-    {
-        *dest = map[source[COL_TEXEL(frac)]];
-        frac += col->step;
-        dest += COL_STRIDE;
-    } while (--rows);
-}
-
-/* Draws the buffered columns of one phase into the single plane that
-   R_FlushPlanarWall enabled in SC_MASK.  Four columns of the phase whose
-   row-zero addresses (dest - yl*COL_STRIDE) are consecutive, 4-byte aligned and
-   share a row band are drawn with one 32-bit store per row; caps and columns
-   failing the test fall back to byte stores (R_PutPlanarColRows).  No store
-   ever spans more than one plane. */
-static void R_FlushPlanarQuad(const planarwallcol_t *col, int n)
-{
-    int i;
-
-    i = 0;
-
-    while (i < n)
-    {
-        /* for a group of four same-phase columns: each column's top and end row
-           (top + rows - 1), and the common band's start (the greatest top) and
-           end (the least end - 1) */
-        if (i + 3 < n)
-        {
-            const planarwallcol_t *c0 = col + i;
-            const planarwallcol_t *c1 = col + i + 1;
-            const planarwallcol_t *c2 = col + i + 2;
-            const planarwallcol_t *c3 = col + i + 3;
-            int yl0 = c0->yl;
-            int yl1 = c1->yl;
-            int yl2 = c2->yl;
-            int yl3 = c3->yl;
-            int ye0 = yl0 + c0->rows;
-            int ye1 = yl1 + c1->rows;
-            int ye2 = yl2 + c2->rows;
-            int ye3 = yl3 + c3->rows;
-            int rstart = yl0;
-            int rend = ye0 - 1;
-
-            if (yl1 > rstart)
-                rstart = yl1;
-            if (yl2 > rstart)
-                rstart = yl2;
-            if (yl3 > rstart)
-                rstart = yl3;
-            if (ye1 - 1 < rend)
-                rend = ye1 - 1;
-            if (ye2 - 1 < rend)
-                rend = ye2 - 1;
-            if (ye3 - 1 < rend)
-                rend = ye3 - 1;
-
-            /* the quad's row-zero VRAM addresses are consecutive and 4-byte
-               aligned, and the common band is non-empty: write the four columns'
-               bytes with one 32-bit store */
-            if (rend >= rstart
-                && (c1->dest - yl1 * COL_STRIDE) == (c0->dest - yl0 * COL_STRIDE) + 1
-                && (c2->dest - yl2 * COL_STRIDE) == (c0->dest - yl0 * COL_STRIDE) + 2
-                && (c3->dest - yl3 * COL_STRIDE) == (c0->dest - yl0 * COL_STRIDE) + 3
-                && !((unsigned long)(c0->dest - yl0 * COL_STRIDE) & 3UL))
-            {
-                const byte *source0 = c0->source;
-                const byte *source1 = c1->source;
-                const byte *source2 = c2->source;
-                const byte *source3 = c3->source;
-                const lighttable_t *map0 = c0->map;
-                const lighttable_t *map1 = c1->map;
-                const lighttable_t *map2 = c2->map;
-                const lighttable_t *map3 = c3->map;
-                fixed_t step0 = c0->step;
-                fixed_t step1 = c1->step;
-                fixed_t step2 = c2->step;
-                fixed_t step3 = c3->step;
-                byte *dest = c0->dest + (rstart - yl0) * COL_STRIDE;
-                fixed_t frac0 = c0->frac + (rstart - yl0) * step0;
-                fixed_t frac1 = c1->frac + (rstart - yl1) * step1;
-                fixed_t frac2 = c2->frac + (rstart - yl2) * step2;
-                fixed_t frac3 = c3->frac + (rstart - yl3) * step3;
-                int rows = rend - rstart + 1;
-
-                /* the common band rows top to bottom: each column's texel taken
-                   from its position (unsigned seven-bit shift) and light-tabled,
-                   the four bytes combined (next column shifted eight bits) into
-                   one 32-bit store; advance by the view row stride and the next
-                   row's texture position */
-                do
-                {
-                    *(unsigned int *)dest =
-                        (unsigned int)map0[source0[COL_TEXEL(frac0)]]
-                        | ((unsigned int)map1[source1[COL_TEXEL(frac1)]] << 8)
-                        | ((unsigned int)map2[source2[COL_TEXEL(frac2)]] << 16)
-                        | ((unsigned int)map3[source3[COL_TEXEL(frac3)]] << 24);
-                    dest += COL_STRIDE;
-                    frac0 += step0;
-                    frac1 += step1;
-                    frac2 += step2;
-                    frac3 += step3;
-                } while (--rows);
-
-                /* rows above the common band (column top up to band start - 1),
-                   written byte-by-byte per column */
-                if (yl0 < rstart)
-                    R_PutPlanarColRows(c0, yl0, rstart - yl0);
-                if (yl1 < rstart)
-                    R_PutPlanarColRows(c1, yl1, rstart - yl1);
-                if (yl2 < rstart)
-                    R_PutPlanarColRows(c2, yl2, rstart - yl2);
-                if (yl3 < rstart)
-                    R_PutPlanarColRows(c3, yl3, rstart - yl3);
-
-                /* rows below the common band (band end + 1 down to column end),
-                   written byte-by-byte per column */
-                if (ye0 > rend + 1)
-                    R_PutPlanarColRows(c0, rend + 1, ye0 - (rend + 1));
-                if (ye1 > rend + 1)
-                    R_PutPlanarColRows(c1, rend + 1, ye1 - (rend + 1));
-                if (ye2 > rend + 1)
-                    R_PutPlanarColRows(c2, rend + 1, ye2 - (rend + 1));
-                if (ye3 > rend + 1)
-                    R_PutPlanarColRows(c3, rend + 1, ye3 - (rend + 1));
-
-                i += 4;
-                continue;
-            }
-        }
-
-        /* column that failed the group test: written byte-by-byte */
-        R_PutPlanarColRows(col + i, col[i].yl, col[i].rows);
-
-        i += 1;
-    }
-}
-
-/* Writes the buffered columns with 32-bit stores, one plane per pass: each
-   phase is drawn once per plane of the phase (mask 1<<(planes*p+q)), so no
-   write ever spans two planes. */
-static void R_FlushPlanarQuadPasses(int phases, int planes)
-{
-    int p;
-    int q;
-
-    for (p = 0; p < phases; p++)
-    {
-        int n;
-
-        n = planarwallcount[p];
-        planarwallcount[p] = 0;
-
-        if (!n)
-            continue;
-
-        for (q = 0; q < planes; q++)
-        {
-            outp(SC_MASK, 1 << (planes * p + q));
-
-            R_FlushPlanarQuad(planarwallcols + p * PLANARWALL_PHASE_COLS, n);
-        }
-    }
-}
-
-/* Writes the buffered columns byte by byte, one pass per phase. */
-static void R_FlushPlanarBytePasses(int phases, int planes)
-{
-    int p;
-    int i;
-
-    for (p = 0; p < phases; p++)
-    {
-        const planarwallcol_t *col;
-        int n;
-
-        n = planarwallcount[p];
-        planarwallcount[p] = 0;
-
-        if (!n)
-            continue;
-
-        outp(SC_MASK, (int)(((1 << planes) - 1) << (planes * p)));
-
-        col = planarwallcols + p * PLANARWALL_PHASE_COLS;
-
-        for (i = 0; i < n; i++, col++)
-        {
-            const byte *source = col->source;
-            const lighttable_t *map = col->map;
-            fixed_t frac = col->frac;
-            fixed_t step = col->step;
-            byte *dest = col->dest;
-            int rows = col->rows;
-
-            do
-            {
-                *dest = map[source[COL_TEXEL(frac)]];
-                frac += step;
-                dest += COL_STRIDE;
-            } while (--rows);
-        }
-    }
-}
-
-/* Hands the buffered columns over to VRAM: FULL QUAD (planarwallquad) with
-   32-bit stores, one plane per pass, or FULL PLANAR byte by byte. */
-void R_FlushPlanarWall(void)
-{
-    int phases;
-    int planes;
-
-    if (!planarwallcount[0] && !planarwallcount[1]
-        && !planarwallcount[2] && !planarwallcount[3])
-        return;
-
-    if (detailshift == DETAIL_LOW)
-    {
-        phases = 2;
-        planes = 2;
-    }
-    else
-    {
-        phases = 4;
-        planes = 1;
-    }
-
-    if (planarwallquad)
-        R_FlushPlanarQuadPasses(phases, planes);
-    else
-        R_FlushPlanarBytePasses(phases, planes);
-
-    outp(SC_MASK, COL_PLANES);
-}
-
+/* The flush itself -- R_FlushPlanarWall() -- is the assembly renderer of
+   plancol.asm: it reads planarwallcols, planarwallcount and planarwallquad and
+   hands the buffered columns to VRAM plane by plane, FULL PLANAR byte by byte
+   or FULL QUAD with one 32-bit store per band row of a group of four columns,
+   exactly as the C renderer it replaced did. */
 #endif
 
 /* Free group g: take it off the group list (swap it with the last entry), clear its
