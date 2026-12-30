@@ -55,12 +55,13 @@
 
 /* Bit-Definition of the ModeInfo Attribute fields */
 #define ATTR_HardwareMode 1
-#define ATTR_TTY_Support 2
-#define ATTR_ColorMode 4
-#define ATTR_GraphicsMode 8
-#define ATTR_No_VGA_Mode 16
-#define ATTR_No_SegA000 32
-#define ATTR_LFB_Support 64
+#define ATTR_TTY_Support 4
+#define ATTR_ColorMode 8
+#define ATTR_GraphicsMode 16
+#define ATTR_No_VGA_Mode 32
+#define ATTR_No_Banked_Support 64
+#define ATTR_No_SegA000 ATTR_No_Banked_Support
+#define ATTR_LFB_Support 128
 
 /* Bit-Definitions of the Window Attributes */
 #define WATTR_Relocatable 1
