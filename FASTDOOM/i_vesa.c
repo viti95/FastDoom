@@ -173,7 +173,7 @@ int VBE_IsModeLinear(short Mode)
   }
 
   VBE_Mode_Information(Mode, &a);
-  return ((a.ModeAttributes & 128) == 128);
+  return ((a.ModeAttributes & ATTR_LFB_Support) != 0);
 }
 
 void VBE_SetDisplayStart(short x, short y)
@@ -328,6 +328,7 @@ int VBE2_FindVideoMode(unsigned short screenwidth, unsigned short screenheight, 
     if (vbemode.XResolution == screenwidth && vbemode.YResolution == screenheight && vbemode.BitsPerPixel == bitsperpixel)
     {
       int isVesaLinear;
+      int isVesaBanked;
 
       if ((bitsperpixel == 16) && (vbemode.GreenMaskSize == 5))
       {
@@ -335,13 +336,14 @@ int VBE2_FindVideoMode(unsigned short screenwidth, unsigned short screenheight, 
         continue;
       }
 
-      isVesaLinear = VBE_IsModeLinear(localvesavideomode);
+      isVesaLinear = (localvesavideomode == 0x13) || (vbemode.ModeAttributes & ATTR_LFB_Support);
+      isVesaBanked = (localvesavideomode != 0x13) && !(vbemode.ModeAttributes & ATTR_No_Banked_Support);
 
-      if (isVesaLinear == isLinear)
+      if (isLinear ? isVesaLinear : isVesaBanked)
       {
         vesamode = mode;
         vesavideomode = localvesavideomode;
-        vesalinear = isVesaLinear;
+        vesalinear = isLinear;
         vesabitsperpixel = bitsperpixel;
 
         if (vbemode.BytesPerScanline != vesaWidth*bitsperpixel)
